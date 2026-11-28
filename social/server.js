@@ -43,7 +43,12 @@ const pub = ({ token, ...a }) => a;
 // postingan lama (sebelum multi-akun) → akun pertama
 for (const p of posts) if (!p.account && accounts[0]) p.account = accounts[0].id;
 
+const COVERS = path.join(DATA, 'covers');
+fs.mkdirSync(COVERS, { recursive: true });
 const app = express();
+
+// cover harus bisa diambil server Meta tanpa login → disajikan publik dengan nama acak
+app.use('/c', express.static(COVERS));
 
 // login sederhana (Basic Auth) — wajib karena dashboard terbuka di IP publik
 app.use((req, res, next) => {
@@ -62,16 +67,18 @@ app.use('/media', express.static(UPLOADS));
 
 const upload = multer({
   storage: multer.diskStorage({
-    destination: UPLOADS,
-    filename: (_, f, cb) => cb(null, `${Date.now()}-${f.originalname.replace(/[^\w.-]/g, '_')}`),
+    destination: (_, f, cb) => cb(null, f.fieldname === 'cover_file' ? COVERS : UPLOADS),
+    filename: (_, f, cb) => cb(null, f.fieldname === 'cover_file'
+      ? `${crypto.randomUUID()}${path.extname(f.originalname).toLowerCase() || '.jpg'}`
+      : `${Date.now()}-${f.originalname.replace(/[^\w.-]/g, '_')}`),
   }),
   limits: { fileSize: 1024 * 1024 * 1024 },
-  fileFilter: (_, f, cb) => cb(null, /^video\//.test(f.mimetype)),
+  fileFilter: (_, f, cb) => cb(null, f.fieldname === 'video' ? /^video\//.test(f.mimetype) : /^image\/(jpeg|png)$/.test(f.mimetype)),
 });
 
 const view = (p) => {
   const a = findAcc(p.account);
-  return { ...p, file: undefined, video: p.file ? `/media/${path.basename(p.file)}` : null, accountName: a ? (a.ig_username ? '@' + a.ig_username : a.page_name || 'Page ' + a.page_id) : '?' };
+  return { ...p, file: undefined, coverFile: undefined, video: p.file ? `/media/${path.basename(p.file)}` : null, accountName: a ? (a.ig_username ? '@' + a.ig_username : a.page_name || 'Page ' + a.page_id) : '?' };
 };
 
 app.get('/api/accounts', async (_, res) => {
@@ -100,8 +107,20 @@ app.delete('/api/accounts/:id', (req, res) => {
 });
 app.get('/api/posts', (_, res) => res.json([...posts].sort((a, b) => b.at.localeCompare(a.at)).map(view)));
 
-app.post('/api/posts', upload.single('video'), (req, res) => {
-  if (!req.file) return res.status(400).json({ error: 'File video wajib diupload' });
+// link Dropbox / Google Drive → link file langsung
+function directLink(u) {
+  u = String(u || '').trim();
+  if (!u) return '';
+  if (/dropbox\.com/.test(u)) { const x = new URL(u); x.searchParams.delete('dl'); x.searchParams.set('raw', '1'); return x.toString(); }
+  const g = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?.*id=)([\w-]+)/);
+  if (g) return `https://drive.google.com/uc?export=download&id=${g[1]}`;
+  return u;
+}
+
+app.post('/api/posts', upload.fields([{ name: 'video', maxCount: 1 }, { name: 'cover_file', maxCount: 1 }]), (req, res) => {
+  req.file = req.files?.video?.[0];
+  const coverFile = req.files?.cover_file?.[0];
+  if (!req.file) { if (coverFile) fs.rm(coverFile.path, () => {}); return res.status(400).json({ error: 'File video wajib diupload' }); }
   const b = req.body;
   const acc = accounts.find((a) => a.id === b.account);
   if (!acc) return res.status(400).json({ error: 'Pilih akun dulu' });
@@ -116,7 +135,8 @@ app.post('/api/posts', upload.single('video'), (req, res) => {
     file: req.file.path,
     at: at.toISOString(),
     caption: { ig: b.caption_ig || '', fb: b.caption_fb || b.caption_ig || '' },
-    cover: b.cover || '',
+    cover: coverFile ? `${req.protocol}://${req.get('host')}/c/${path.basename(coverFile.path)}` : directLink(b.cover),
+    coverFile: coverFile?.path,
     fbReel: b.fb_type !== 'video',
     status: Object.fromEntries(targets.map((t) => [t, { state: t === 'ig' && b.ig_manual === 'on' ? 'manual' : 'pending' }])),
     created: new Date().toISOString(),
@@ -171,6 +191,7 @@ app.delete('/api/posts/:id', (req, res) => {
   posts = posts.filter((x) => x !== p);
   save(posts);
   if (p.file) fs.rm(p.file, { force: true }, () => {});
+  if (p.coverFile) fs.rm(p.coverFile, { force: true }, () => {});
   res.json({ ok: true });
 });
 

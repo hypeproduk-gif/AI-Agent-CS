@@ -20,6 +20,10 @@ Keranjang/tag produk affiliate (Shopee dll) tidak bisa dipasang lewat API Meta, 
 Centang **IG manual** saat membuat posting: FB tetap otomatis, IG tidak diposting otomatis tapi muncul tombol
 **Download video**, **Salin caption IG**, dan **Sudah diposting di IG**. Upload dari HP, pasang keranjang, lalu tandai selesai.
 
+### Cover IG
+Upload file JPG/PNG langsung di form, atau tempel link Dropbox / Google Drive (otomatis diubah jadi link file langsung).
+File cover disajikan publik di `/c/<nama-acak>` karena server Meta harus bisa mengambilnya tanpa login.
+
 ### Banyak akun
 Klik **Kelola akun** → tempel **Page access token** (Graph API Explorer → `me/accounts` → `access_token` milik Page yang diinginkan) → **Tambah**.
 Nama Page dan IG yang tertaut terdeteksi otomatis. Pilih akun di dropdown **Akun** saat membuat posting.

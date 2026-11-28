@@ -82,8 +82,9 @@
       <option value="video">Video biasa</option>
     </select>
 
-    <label for="cover">Cover IG <span class="meta">(link gambar, opsional)</span></label>
-    <input type="text" name="cover" id="cover" placeholder="https://…">
+    <label for="coverf">Cover IG <span class="meta">(opsional, JPG/PNG — upload file atau tempel link Dropbox/Drive)</span></label>
+    <input type="file" name="cover_file" id="coverf" accept="image/jpeg,image/png">
+    <input type="text" name="cover" id="cover" placeholder="atau link: https://www.dropbox.com/…" style="margin-top:6px">
 
     <label for="at">Jadwal (WIB) <span class="meta">(kosong = sekarang)</span></label>
     <input type="datetime-local" name="at" id="at">
@@ -183,6 +184,7 @@ $('#form').onsubmit = (e) => {
   if (!file.files[0]) return ($('#msg').textContent = 'Pilih video dulu.');
   const fd = new FormData(e.target);
   fd.set('video', file.files[0]);
+  if (!$('#coverf').files[0]) fd.delete('cover_file');
   const xhr = new XMLHttpRequest();
   xhr.open('POST', '/api/posts');
   $('#submit').disabled = true; $('#prog').style.display = 'block'; $('#msg').textContent = 'Mengupload…';
@@ -223,7 +225,7 @@ async function load() {
   const shown = posts.filter((p) => filter === 'all' || states(p).includes(filter) || (filter === 'pending' && (states(p).includes('posting') || states(p).includes('manual'))));
   $('#list').innerHTML = shown.length ? shown.map((p) => `
     <div class="post">
-      ${p.video ? `<video src="${p.video}" muted preload="metadata"></video>` : '<div></div>'}
+      ${p.video ? `<video src="${p.video}" ${p.cover ? `poster="${esc(p.cover)}"` : ""} muted preload="metadata"></video>` : '<div></div>'}
       <div>
         <div class="meta">${fmt(p.at)} · <b>${esc(p.accountName)}</b> · ${esc(p.name)}</div>
         <div>${Object.entries(p.status).map(([k, s]) => `<span class="badge ${s.state}">${k.toUpperCase()} ${LABEL[s.state]}</span>`).join('')}</div>
