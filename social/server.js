@@ -11,7 +11,7 @@ if (fs.existsSync(ENV)) for (const l of fs.readFileSync(ENV, 'utf8').split('\n')
 }
 const express = require('express');
 const multer = require('multer');
-const { postIG, postFB, whoami } = require('./lib');
+const { postIG, postFB, igQuota, resolveAccount } = require('./lib');
 
 const PORT = Number(process.env.PORT || 8091);
 const DATA = path.join(__dirname, 'data');
@@ -22,6 +22,26 @@ fs.mkdirSync(UPLOADS, { recursive: true });
 const load = () => (fs.existsSync(DB) ? JSON.parse(fs.readFileSync(DB, 'utf8')) : []);
 const save = (p) => fs.writeFileSync(DB, JSON.stringify(p, null, 2));
 let posts = load();
+
+// ---------- akun (bisa banyak Page + IG) ----------
+const ACC = path.join(DATA, 'accounts.json');
+let accounts = fs.existsSync(ACC) ? JSON.parse(fs.readFileSync(ACC, 'utf8')) : [];
+const saveAcc = () => fs.writeFileSync(ACC, JSON.stringify(accounts, null, 2), { mode: 0o600 });
+// akun dari .env otomatis jadi akun pertama
+if (!accounts.length && process.env.META_PAGE_TOKEN) {
+  accounts.push({ id: 'utama', token: process.env.META_PAGE_TOKEN, page_id: process.env.FB_PAGE_ID, ig_id: process.env.IG_USER_ID });
+  saveAcc();
+}
+const findAcc = (id) => accounts.find((a) => a.id === id) || accounts[0];
+const pub = ({ token, ...a }) => a;
+// lengkapi nama Page / username IG
+(async () => {
+  for (const a of accounts) if (!a.page_name) {
+    try { Object.assign(a, await resolveAccount(a.token), { id: a.id }); saveAcc(); } catch (e) { console.error(`akun ${a.id}: ${e.message}`); }
+  }
+})();
+// postingan lama (sebelum multi-akun) → akun pertama
+for (const p of posts) if (!p.account && accounts[0]) p.account = accounts[0].id;
 
 const app = express();
 
@@ -49,22 +69,49 @@ const upload = multer({
   fileFilter: (_, f, cb) => cb(null, /^video\//.test(f.mimetype)),
 });
 
-const view = (p) => ({ ...p, file: undefined, video: p.file ? `/media/${path.basename(p.file)}` : null });
+const view = (p) => {
+  const a = findAcc(p.account);
+  return { ...p, file: undefined, video: p.file ? `/media/${path.basename(p.file)}` : null, accountName: a ? (a.ig_username ? '@' + a.ig_username : a.page_name || 'Page ' + a.page_id) : '?' };
+};
 
-app.get('/api/account', async (_, res) => {
-  try { res.json(await whoami()); } catch (e) { res.status(500).json({ error: e.message }); }
+app.get('/api/accounts', async (_, res) => {
+  res.json(await Promise.all(accounts.map(async (a) => ({
+    ...pub(a), quota: a.ig_id ? await igQuota(a).catch((e) => ({ error: e.message })) : null,
+  }))));
+});
+app.post('/api/accounts', async (req, res) => {
+  try {
+    const token = String(req.body.token || '').trim();
+    if (!token) return res.status(400).json({ error: 'Token Page wajib diisi' });
+    const info = await resolveAccount(token);
+    const old = accounts.find((a) => a.page_id === info.page_id);
+    if (old) Object.assign(old, info, { id: old.id });
+    else accounts.push({ id: crypto.randomUUID().slice(0, 8), ...info });
+    saveAcc();
+    res.json(pub(old || accounts.at(-1)));
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
+app.delete('/api/accounts/:id', (req, res) => {
+  if (posts.some((p) => p.account === req.params.id && Object.values(p.status).some((s) => s.state === 'pending' || s.state === 'posting')))
+    return res.status(409).json({ error: 'Masih ada postingan terjadwal di akun ini' });
+  accounts = accounts.filter((a) => a.id !== req.params.id);
+  saveAcc();
+  res.json({ ok: true });
 });
 app.get('/api/posts', (_, res) => res.json([...posts].sort((a, b) => b.at.localeCompare(a.at)).map(view)));
 
 app.post('/api/posts', upload.single('video'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'File video wajib diupload' });
   const b = req.body;
-  const targets = [b.ig === 'on' && 'ig', b.fb === 'on' && 'fb'].filter(Boolean);
-  if (!targets.length) return res.status(400).json({ error: 'Pilih minimal IG atau FB' });
+  const acc = accounts.find((a) => a.id === b.account);
+  if (!acc) return res.status(400).json({ error: 'Pilih akun dulu' });
+  const targets = [b.ig === 'on' && acc.ig_id && 'ig', b.fb === 'on' && 'fb'].filter(Boolean);
+  if (!targets.length) return res.status(400).json({ error: 'Pilih minimal IG atau FB (akun ini mungkin tidak punya IG)' });
   const at = b.at ? new Date(`${b.at}:00+07:00`) : new Date();
   if (isNaN(at)) return res.status(400).json({ error: 'Jadwal tidak valid' });
   const post = {
     id: crypto.randomUUID().slice(0, 8),
+    account: acc.id,
     name: req.file.originalname,
     file: req.file.path,
     at: at.toISOString(),
@@ -131,9 +178,11 @@ async function tick() {
         if (s.state !== 'pending') continue;
         s.state = 'posting'; save(posts);
         try {
+          const acc = accounts.find((a) => a.id === p.account);
+          if (!acc) throw new Error('akun sudah dihapus');
           s.postId = plat === 'ig'
-            ? await postIG({ file: p.file, caption: p.caption.ig, cover: p.cover })
-            : await postFB({ file: p.file, caption: p.caption.fb, asReel: p.fbReel });
+            ? await postIG(acc, { file: p.file, caption: p.caption.ig, cover: p.cover })
+            : await postFB(acc, { file: p.file, caption: p.caption.fb, asReel: p.fbReel });
           s.state = 'done';
           s.doneAt = new Date().toISOString();
           console.log(`✔ ${p.id} ${plat} ${s.postId}`);

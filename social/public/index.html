@@ -50,11 +50,15 @@
 <body>
 <header>
   <h1>Autopost IG + FB</h1>
-  <div id="acct">memuat akun…</div>
+  <button class="ghost" id="accBtn">Kelola akun</button>
 </header>
 <main>
   <form class="card" id="form">
     <h2>Posting baru</h2>
+    <label for="acc" style="margin-top:0">Akun</label>
+    <select name="account" id="acc"></select>
+    <div class="meta" id="accInfo"></div>
+    <label>Video</label>
     <div class="drop" id="drop">Klik atau seret file video ke sini<input type="file" name="video" id="file" accept="video/*" hidden></div>
 
     <label>Posting ke</label>
@@ -87,6 +91,18 @@
     <div class="msg" id="msg"></div>
   </form>
 
+  <div style="display:grid;gap:16px">
+  <section class="card" id="accPanel" style="display:none">
+    <h2>Akun</h2>
+    <div id="accList"></div>
+    <label for="newTok">Tambah akun: tempel <b>Page access token</b> (dari Graph API Explorer → me/accounts)</label>
+    <div class="row" style="flex-wrap:nowrap">
+      <input type="text" id="newTok" placeholder="EAA…">
+      <button type="button" id="addAcc">Tambah</button>
+    </div>
+    <div class="msg" id="accMsg"></div>
+  </section>
+
   <section class="card">
     <div class="tabs" id="tabs">
       <button data-f="all" class="act">Semua</button>
@@ -96,6 +112,7 @@
     </div>
     <div id="list"></div>
   </section>
+  </div>
 </main>
 <script>
 const $ = (s) => document.querySelector(s);
@@ -105,9 +122,43 @@ const LABEL = { pending: 'terjadwal', posting: 'memposting…', done: 'tayang', 
 let filter = 'all';
 
 // akun
-fetch('/api/account').then((r) => r.json()).then((a) => {
-  $('#acct').textContent = a.error ? '⚠ ' + a.error : `FB: ${a.page} · IG: @${a.ig}` + (a.quota ? ` · kuota IG ${a.quota.used}/${a.quota.total}` : '');
-});
+let accounts = [];
+const accName = (a) => `${a.page_name || 'Page ' + a.page_id}${a.ig_username ? ' · @' + a.ig_username : a.ig_id ? ' · IG ' + a.ig_id : ' · (tanpa IG)'}`;
+const quota = (a) => !a.quota ? '' : a.quota.error ? '⚠ ' + a.quota.error : `kuota IG ${a.quota.used}/${a.quota.total}`;
+async function loadAccounts() {
+  accounts = await (await fetch('/api/accounts')).json();
+  const sel = $('#acc'), keep = sel.value || localStorageGet('acc');
+  sel.innerHTML = accounts.map((a) => `<option value="${a.id}">${esc(accName(a))}</option>`).join('') || '<option value="">— belum ada akun —</option>';
+  if (accounts.some((a) => a.id === keep)) sel.value = keep;
+  accInfo();
+  $('#accList').innerHTML = accounts.map((a) => `<div class="post" style="grid-template-columns:1fr auto"><div><b>${esc(a.page_name || a.page_id)}</b> ${a.ig_username ? '· IG @' + esc(a.ig_username) : a.ig_id ? '· IG ' + esc(a.ig_id) : '<span class="error">· belum tertaut IG</span>'}<div class="meta">${esc(quota(a))}</div></div><div><button class="ghost" onclick="delAcc('${a.id}')">Hapus</button></div></div>`).join('') || '<div class="empty">Belum ada akun.</div>';
+  if (!accounts.length) $('#accPanel').style.display = '';
+}
+function localStorageGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
+function localStorageSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
+function accInfo() {
+  const a = accounts.find((x) => x.id === $('#acc').value);
+  $('#accInfo').textContent = a ? quota(a) : '';
+  const ig = document.querySelector('[name=ig]');
+  ig.disabled = !a?.ig_id; if (!a?.ig_id) ig.checked = false;
+}
+$('#acc').onchange = () => { localStorageSet('acc', $('#acc').value); accInfo(); };
+$('#accBtn').onclick = () => { const p = $('#accPanel'); p.style.display = p.style.display ? '' : 'none'; };
+$('#addAcc').onclick = async () => {
+  $('#accMsg').textContent = 'Mengecek token…';
+  const r = await fetch('/api/accounts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: $('#newTok').value }) });
+  const j = await r.json();
+  if (!r.ok) return ($('#accMsg').textContent = '⚠ ' + j.error);
+  $('#accMsg').textContent = `✔ ${accName(j)} ditambahkan.`; $('#newTok').value = '';
+  await loadAccounts(); $('#acc').value = j.id; accInfo();
+};
+async function delAcc(id) {
+  if (!confirm('Hapus akun ini dari dashboard?')) return;
+  const r = await fetch('/api/accounts/' + id, { method: 'DELETE' });
+  if (!r.ok) alert((await r.json()).error);
+  loadAccounts();
+}
+loadAccounts();
 
 // file
 const drop = $('#drop'), file = $('#file');
@@ -139,7 +190,7 @@ $('#form').onsubmit = (e) => {
     const r = JSON.parse(xhr.responseText || '{}');
     if (xhr.status !== 200) return ($('#msg').textContent = '⚠ ' + (r.error || xhr.status));
     $('#msg').textContent = '✔ Masuk antrean.';
-    e.target.reset(); drop.innerHTML = 'Klik atau seret file video ke sini'; drop.appendChild(file);
+    const keepAcc = $('#acc').value; e.target.reset(); $('#acc').value = keepAcc; accInfo(); drop.innerHTML = 'Klik atau seret file video ke sini'; drop.appendChild(file);
     load();
   };
   xhr.onerror = () => { $('#submit').disabled = false; $('#msg').textContent = '⚠ Upload gagal'; };
@@ -166,7 +217,7 @@ async function load() {
     <div class="post">
       ${p.video ? `<video src="${p.video}" muted preload="metadata"></video>` : '<div></div>'}
       <div>
-        <div class="meta">${fmt(p.at)} · ${esc(p.name)}</div>
+        <div class="meta">${fmt(p.at)} · <b>${esc(p.accountName)}</b> · ${esc(p.name)}</div>
         <div>${Object.entries(p.status).map(([k, s]) => `<span class="badge ${s.state}">${k.toUpperCase()} ${LABEL[s.state]}</span>`).join('')}</div>
         ${Object.entries(p.status).filter(([, s]) => s.error).map(([k, s]) => `<div class="err">${k.toUpperCase()}: ${esc(s.error)}</div>`).join('')}
         ${p.status.ig ? `<div class="cap"><b>IG:</b> ${esc(p.caption.ig)}</div>` : ''}

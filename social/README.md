@@ -15,6 +15,11 @@ Buka port: `ufw allow 8091` (kalau pakai ufw). Login: username bebas, password =
 Fitur: upload video (drag & drop), centang IG/FB, caption beda per platform, FB Reel atau video biasa, cover IG, jadwal WIB, daftar antrean (Terjadwal/Tayang/Gagal), tombol Posting sekarang / Coba lagi / Hapus.
 Server yang memegang jadwal IG dan FB, jadi browser boleh ditutup.
 
+### Banyak akun
+Klik **Kelola akun** → tempel **Page access token** (Graph API Explorer → `me/accounts` → `access_token` milik Page yang diinginkan) → **Tambah**.
+Nama Page dan IG yang tertaut terdeteksi otomatis. Pilih akun di dropdown **Akun** saat membuat posting.
+Akun dari `.env` otomatis jadi akun pertama. Daftar akun tersimpan di `data/accounts.json`.
+
 ---
 
 ## Alternatif: terminal
