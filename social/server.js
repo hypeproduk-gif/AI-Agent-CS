@@ -118,7 +118,7 @@ app.post('/api/posts', upload.single('video'), (req, res) => {
     caption: { ig: b.caption_ig || '', fb: b.caption_fb || b.caption_ig || '' },
     cover: b.cover || '',
     fbReel: b.fb_type !== 'video',
-    status: Object.fromEntries(targets.map((t) => [t, { state: 'pending' }])),
+    status: Object.fromEntries(targets.map((t) => [t, { state: t === 'ig' && b.ig_manual === 'on' ? 'manual' : 'pending' }])),
     created: new Date().toISOString(),
   };
   posts.push(post);
@@ -154,6 +154,14 @@ app.post('/api/posts/:id/now', (req, res) => {
   save(posts);
   res.json(view(p));
   tick();
+});
+
+app.post('/api/posts/:id/manual-done', (req, res) => {
+  const p = posts.find((x) => x.id === req.params.id);
+  if (!p?.status.ig) return res.status(404).end();
+  Object.assign(p.status.ig, { state: 'done', doneAt: new Date().toISOString(), manual: true });
+  save(posts);
+  res.json(view(p));
 });
 
 app.delete('/api/posts/:id', (req, res) => {

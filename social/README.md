@@ -15,6 +15,11 @@ Buka port: `ufw allow 8091` (kalau pakai ufw). Login: username bebas, password =
 Fitur: upload video (drag & drop), centang IG/FB, caption beda per platform, FB Reel atau video biasa, cover IG, jadwal WIB, daftar antrean (Terjadwal/Tayang/Gagal), tombol Posting sekarang / Coba lagi / Hapus.
 Server yang memegang jadwal IG dan FB, jadi browser boleh ditutup.
 
+### IG manual (untuk keranjang affiliate)
+Keranjang/tag produk affiliate (Shopee dll) tidak bisa dipasang lewat API Meta, hanya dari aplikasi IG.
+Centang **IG manual** saat membuat posting: FB tetap otomatis, IG tidak diposting otomatis tapi muncul tombol
+**Download video**, **Salin caption IG**, dan **Sudah diposting di IG**. Upload dari HP, pasang keranjang, lalu tandai selesai.
+
 ### Banyak akun
 Klik **Kelola akun** → tempel **Page access token** (Graph API Explorer → `me/accounts` → `access_token` milik Page yang diinginkan) → **Tambah**.
 Nama Page dan IG yang tertaut terdeteksi otomatis. Pilih akun di dropdown **Akun** saat membuat posting.

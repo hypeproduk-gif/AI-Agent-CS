@@ -26,7 +26,8 @@
   .drop video { max-width:100%; max-height:220px; border-radius:8px; margin-top:8px; }
   .count { font-size:12px; color:var(--muted); text-align:right; }
   button { font:inherit; border:0; border-radius:8px; padding:10px 14px; cursor:pointer; background:var(--accent); color:#fff; font-weight:600; }
-  button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); padding:6px 10px; font-weight:500; font-size:13px; }
+  button.ghost, a.btn { text-decoration:none; display:inline-block; }
+  button.ghost, a.ghost { background:transparent; color:var(--text); border:1px solid var(--line); padding:6px 10px; font-weight:500; font-size:13px; }
   button:disabled { opacity:.6; cursor:wait; }
   #submit { width:100%; margin-top:16px; }
   progress { width:100%; margin-top:8px; display:none; }
@@ -41,7 +42,7 @@
   .cap { font-size:13px; white-space:pre-wrap; margin:4px 0; max-height:4.5em; overflow:hidden; }
   .cap b { color:var(--text); }
   .badge { display:inline-block; font-size:12px; padding:2px 8px; border-radius:99px; border:1px solid currentColor; margin-right:4px; }
-  .pending { color:var(--warn); } .posting { color:var(--accent); } .done { color:var(--ok); } .error { color:var(--err); }
+  .pending, .manual { color:var(--warn); } .posting { color:var(--accent); } .done { color:var(--ok); } .error { color:var(--err); }
   .err { font-size:12px; color:var(--err); }
   .actions { display:flex; gap:6px; margin-top:6px; flex-wrap:wrap; }
   .empty { color:var(--muted); text-align:center; padding:24px; }
@@ -66,6 +67,7 @@
       <label><input type="checkbox" name="ig" checked> Instagram Reels</label>
       <label><input type="checkbox" name="fb" checked> Facebook</label>
     </div>
+    <label style="font-weight:500;display:flex;gap:6px;align-items:center"><input type="checkbox" name="ig_manual" id="igm"> IG manual (saya upload sendiri dari HP untuk pasang keranjang)</label>
 
     <label for="cig">Caption Instagram</label>
     <textarea name="caption_ig" id="cig" maxlength="2200" placeholder="Hook di baris pertama…&#10;&#10;#hashtag"></textarea>
@@ -118,7 +120,7 @@
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
 const fmt = (iso) => new Date(iso).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' }) + ' WIB';
-const LABEL = { pending: 'terjadwal', posting: 'memposting…', done: 'tayang', error: 'gagal' };
+const LABEL = { pending: 'terjadwal', posting: 'memposting…', done: 'tayang', error: 'gagal', manual: 'siap upload manual' };
 let filter = 'all';
 
 // akun
@@ -209,10 +211,16 @@ async function act(id, what) {
   await fetch(`/api/posts/${id}${what === 'delete' ? '' : '/' + what}`, { method: what === 'delete' ? 'DELETE' : 'POST' });
   load();
 }
+let lastPosts = [];
+async function copyCap(id) {
+  const p = lastPosts.find((x) => x.id === id);
+  try { await navigator.clipboard.writeText(p.caption.ig); alert('Caption IG disalin'); }
+  catch { prompt('Salin caption ini:', p.caption.ig); }
+}
 async function load() {
-  const posts = await (await fetch('/api/posts')).json();
+  const posts = lastPosts = await (await fetch('/api/posts')).json();
   const states = (p) => Object.values(p.status).map((s) => s.state);
-  const shown = posts.filter((p) => filter === 'all' || states(p).includes(filter) || (filter === 'pending' && states(p).includes('posting')));
+  const shown = posts.filter((p) => filter === 'all' || states(p).includes(filter) || (filter === 'pending' && (states(p).includes('posting') || states(p).includes('manual'))));
   $('#list').innerHTML = shown.length ? shown.map((p) => `
     <div class="post">
       ${p.video ? `<video src="${p.video}" muted preload="metadata"></video>` : '<div></div>'}
@@ -223,6 +231,7 @@ async function load() {
         ${p.status.ig ? `<div class="cap"><b>IG:</b> ${esc(p.caption.ig)}</div>` : ''}
         ${p.status.fb ? `<div class="cap"><b>FB:</b> ${esc(p.caption.fb)}</div>` : ''}
         <div class="actions">
+          ${p.status.ig?.state === 'manual' ? `<a class="ghost btn" href="${p.video}" download="${esc(p.name)}">⬇ Download video</a><button class="ghost" onclick="copyCap('${p.id}')">Salin caption IG</button><button class="ghost" onclick="act('${p.id}','manual-done')">✔ Sudah diposting di IG</button>` : ''}
           ${states(p).includes('pending') ? `<button class="ghost" onclick="act('${p.id}','now')">Posting sekarang</button>` : ''}
           ${states(p).includes('error') ? `<button class="ghost" onclick="act('${p.id}','retry')">Coba lagi</button>` : ''}
           ${!states(p).includes('posting') ? `<button class="ghost" onclick="act('${p.id}','delete')">Hapus</button>` : ''}
