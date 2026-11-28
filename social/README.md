@@ -1,6 +1,23 @@
 # Autopost IG + Facebook Page
 
-## Cara pakai (terminal)
+## Web dashboard (seperti autopost Threads)
+Jalan di VPS, dibuka lewat browser: `http://IP-VPS:8091`
+
+Di VPS:
+```bash
+git clone <repo> && cd AI-Agent-CS/social
+npm install
+cp .env.example .env   # isi token + APP_PASSWORD
+npm install -g pm2 && pm2 start server.js --name autopost-igfb && pm2 save
+```
+Buka port: `ufw allow 8091` (kalau pakai ufw). Login: username bebas, password = `APP_PASSWORD`.
+
+Fitur: upload video (drag & drop), centang IG/FB, caption beda per platform, FB Reel atau video biasa, cover IG, jadwal WIB, daftar antrean (Terjadwal/Tayang/Gagal), tombol Posting sekarang / Coba lagi / Hapus.
+Server yang memegang jadwal IG dan FB, jadi browser boleh ditutup.
+
+---
+
+## Alternatif: terminal
 ```bash
 node social/autopost.js
 ```
