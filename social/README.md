@@ -1,4 +1,20 @@
-# Auto-post IG + Facebook Page
+# Autopost IG + Facebook Page
+
+## Cara pakai (terminal)
+```bash
+node social/autopost.js
+```
+Script akan bertanya: file video (seret file ke terminal atau tempel link .mp4), tujuan (IG+FB / IG / FB), caption IG, caption FB, FB sebagai Reel atau video biasa, cover IG, dan jadwal.
+
+- **Jadwal FB** dipegang Facebook (terminal boleh ditutup setelah selesai).
+- **Jadwal IG**: API IG tidak punya fitur jadwal, jadi terminal harus tetap terbuka sampai jamnya.
+- Tanpa jadwal = langsung tayang.
+
+Butuh Node.js 18+. Config: salin `social/.env.example` → `social/.env`, isi 3 nilai (cara dapatnya di bawah).
+
+---
+
+## Mode antrean otomatis (opsional, GitHub Actions)
 
 `post.js` membaca `queue.json`, memposting item yang jadwalnya (`at`) sudah lewat, lalu mencatat hasilnya di `posted.json` agar tidak dobel.
 GitHub Actions (`.github/workflows/social-post.yml`) menjalankannya tiap 15 menit.
@@ -19,7 +35,7 @@ GitHub Actions (`.github/workflows/social-post.yml`) menjalankannya tiap 15 meni
 3. Lewat Graph API Explorer, minta izin: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish`, `business_management`.
 4. Tukar user token ke long-lived, lalu `GET /me/accounts` → ambil `access_token` Page (Page token dari long-lived user token tidak kedaluwarsa) dan `id` Page.
 5. `GET /{page-id}?fields=instagram_business_account` → `IG_USER_ID`.
-6. Di GitHub repo → Settings → Secrets and variables → Actions, isi `META_PAGE_TOKEN`, `FB_PAGE_ID`, `IG_USER_ID`.
+6. Untuk terminal: isi di `social/.env`. Untuk mode antrean: di GitHub repo → Settings → Secrets and variables → Actions, isi `META_PAGE_TOKEN`, `FB_PAGE_ID`, `IG_USER_ID`.
 
 Karena app hanya dipakai untuk akun milik sendiri (kamu admin app), tidak perlu App Review.
 
