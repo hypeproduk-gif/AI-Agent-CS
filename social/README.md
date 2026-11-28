@@ -11,7 +11,7 @@ GitHub Actions (`.github/workflows/social-post.yml`) menjalankannya tiap 15 meni
 | `platforms` | `["ig","fb"]`, `["ig"]`, atau `["fb"]` |
 | `type` | `image`, `reel`, `carousel` (2–10 media), `story`, `text` (khusus FB) |
 | `media` | URL **publik** langsung ke file (jpg/mp4). Bukan link Google Drive viewer |
-| `caption` | teks + hashtag |
+| `caption` | teks yang sama untuk semua platform, **atau** objek beda per platform: `{"ig": "...", "fb": "..."}` |
 
 ## Setup sekali
 1. IG harus akun **Business/Creator** dan tertaut ke Facebook Page.

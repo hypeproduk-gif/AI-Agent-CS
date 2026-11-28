@@ -36,9 +36,12 @@ async function igWait(id) {
   }
   throw new Error(`IG container ${id} timeout`);
 }
+// caption bisa string (sama semua platform) atau objek { ig, fb, default }
+const cap = (p, plat) => (typeof p.caption === 'object' && p.caption ? (p.caption[plat] ?? p.caption.default ?? '') : p.caption || '');
 const isVideo = (u) => /\.(mp4|mov)(\?|$)/i.test(u);
 
 async function igPost(p) {
+  const caption = cap(p, 'ig');
   const lim = await g('GET', `${IG}/content_publishing_limit`, { fields: 'quota_usage,config' });
   const d = lim.data?.[0];
   if (d && d.quota_usage >= d.config.quota_total) throw new Error(`IG kuota 24 jam habis (${d.quota_usage}/${d.config.quota_total})`);
@@ -53,13 +56,13 @@ async function igPost(p) {
       await igWait(ch.id);
       children.push(ch.id);
     }
-    c = await g('POST', `${IG}/media`, { media_type: 'CAROUSEL', children: children.join(','), caption: p.caption || '' });
+    c = await g('POST', `${IG}/media`, { media_type: 'CAROUSEL', children: children.join(','), caption });
   } else if (p.type === 'reel') {
-    c = await g('POST', `${IG}/media`, { media_type: 'REELS', video_url: p.media[0], caption: p.caption || '', share_to_feed: 'true', ...(p.cover ? { cover_url: p.cover } : {}) });
+    c = await g('POST', `${IG}/media`, { media_type: 'REELS', video_url: p.media[0], caption, share_to_feed: 'true', ...(p.cover ? { cover_url: p.cover } : {}) });
   } else if (p.type === 'story') {
     c = await g('POST', `${IG}/media`, isVideo(p.media[0]) ? { media_type: 'STORIES', video_url: p.media[0] } : { media_type: 'STORIES', image_url: p.media[0] });
   } else if (p.type === 'image') {
-    c = await g('POST', `${IG}/media`, { image_url: p.media[0], caption: p.caption || '' });
+    c = await g('POST', `${IG}/media`, { image_url: p.media[0], caption });
   } else throw new Error(`IG tidak mendukung type "${p.type}"`);
   await igWait(c.id);
   const pub = await g('POST', `${IG}/media_publish`, { creation_id: c.id });
@@ -68,7 +71,7 @@ async function igPost(p) {
 
 // ---------- Facebook Page ----------
 async function fbPost(p) {
-  const msg = p.caption || '';
+  const msg = cap(p, 'fb');
   if (p.type === 'text') return (await g('POST', `${PAGE}/feed`, { message: msg, ...(p.link ? { link: p.link } : {}) })).id;
   if (p.type === 'image') return (await g('POST', `${PAGE}/photos`, { url: p.media[0], message: msg })).id;
   if (p.type === 'reel') return (await g('POST', `${PAGE}/videos`, { file_url: p.media[0], description: msg })).id;

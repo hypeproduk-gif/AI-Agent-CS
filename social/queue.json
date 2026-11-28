@@ -1,26 +1,13 @@
 [
   {
-    "id": "contoh-001",
+    "id": "video-001",
     "at": "2026-12-01T19:00:00+07:00",
     "platforms": ["ig", "fb"],
-    "type": "image",
-    "media": ["https://contoh.com/gambar.jpg"],
-    "caption": "Caption di sini #hashtag"
-  },
-  {
-    "id": "contoh-002",
-    "at": "2026-12-02T19:00:00+07:00",
-    "platforms": ["ig", "fb"],
     "type": "reel",
-    "media": ["https://contoh.com/video.mp4"],
-    "caption": "Caption reel"
-  },
-  {
-    "id": "contoh-003",
-    "at": "2026-12-03T12:00:00+07:00",
-    "platforms": ["ig", "fb"],
-    "type": "carousel",
-    "media": ["https://contoh.com/1.jpg", "https://contoh.com/2.jpg"],
-    "caption": "Caption carousel"
+    "media": ["https://link-publik-kamu.com/video.mp4"],
+    "caption": {
+      "ig": "Caption IG: singkat, hook di baris pertama ✨\n\n#hashtag1 #hashtag2 #hashtag3",
+      "fb": "Caption FB: boleh lebih panjang dan bercerita, plus link/CTA.\n\nOrder: https://link-kamu.com"
+    }
   }
 ]
