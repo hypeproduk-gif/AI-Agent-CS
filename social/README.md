@@ -18,7 +18,7 @@ Server yang memegang jadwal IG dan FB, jadi browser boleh ditutup.
 ### IG manual (untuk keranjang affiliate)
 Keranjang/tag produk affiliate (Shopee dll) tidak bisa dipasang lewat API Meta, hanya dari aplikasi IG.
 Centang **IG manual** saat membuat posting: FB tetap otomatis, IG tidak diposting otomatis tapi muncul tombol
-**Download video**, **Salin caption IG**, dan **Sudah diposting di IG**. Upload dari HP, pasang keranjang, lalu tandai selesai.
+**📲 Siapkan untuk IG (HP)** → **📲 Buka di Instagram** (caption otomatis tersalin, video langsung dikirim ke aplikasi IG lewat menu share HP), **Salin caption IG**, **Download**, dan **Sudah diposting di IG**.
 
 ### Cover IG
 Upload file JPG/PNG langsung di form, atau tempel link Dropbox / Google Drive (otomatis diubah jadi link file langsung).

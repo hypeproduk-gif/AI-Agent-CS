@@ -214,6 +214,24 @@ async function act(id, what) {
   load();
 }
 let lastPosts = [];
+// Bagikan video langsung ke aplikasi IG (HP). Tahap 1: unduh video ke memori. Tahap 2: salin caption + buka menu share.
+const shared = {};
+async function shareIG(id) {
+  const p = lastPosts.find((x) => x.id === id), btn = document.getElementById('sh-' + id);
+  if (!shared[id]) {
+    btn.textContent = 'Menyiapkan video…'; btn.disabled = true;
+    try {
+      const blob = await (await fetch(p.video)).blob();
+      const f = new File([blob], p.name.replace(/\.[^.]+$/, '') + '.mp4', { type: blob.type || 'video/mp4' });
+      if (!navigator.canShare?.({ files: [f] })) { btn.textContent = 'HP/browser ini tidak mendukung — pakai Download'; return; }
+      shared[id] = f; btn.textContent = '📲 Buka di Instagram';
+    } catch (e) { btn.textContent = 'Gagal: ' + e.message; }
+    finally { btn.disabled = false; }
+    return;
+  }
+  try { await navigator.clipboard.writeText(p.caption.ig); } catch {}
+  try { await navigator.share({ files: [shared[id]] }); } catch (e) { if (e.name !== 'AbortError') alert(e.message); }
+}
 async function copyCap(id) {
   const p = lastPosts.find((x) => x.id === id);
   try { await navigator.clipboard.writeText(p.caption.ig); alert('Caption IG disalin'); }
@@ -233,7 +251,7 @@ async function load() {
         ${p.status.ig ? `<div class="cap"><b>IG:</b> ${esc(p.caption.ig)}</div>` : ''}
         ${p.status.fb ? `<div class="cap"><b>FB:</b> ${esc(p.caption.fb)}</div>` : ''}
         <div class="actions">
-          ${p.status.ig?.state === 'manual' ? `<a class="ghost btn" href="${p.video}" download="${esc(p.name)}">⬇ Download video</a><button class="ghost" onclick="copyCap('${p.id}')">Salin caption IG</button><button class="ghost" onclick="act('${p.id}','manual-done')">✔ Sudah diposting di IG</button>` : ''}
+          ${p.status.ig?.state === 'manual' ? `<button class="ghost" id="sh-${p.id}" onclick="shareIG('${p.id}')">${shared[p.id] ? '📲 Buka di Instagram' : '📲 Siapkan untuk IG (HP)'}</button><button class="ghost" onclick="copyCap('${p.id}')">Salin caption IG</button><a class="ghost btn" href="${p.video}" download="${esc(p.name)}">⬇ Download</a><button class="ghost" onclick="act('${p.id}','manual-done')">✔ Sudah diposting di IG</button>` : ''}
           ${states(p).includes('pending') ? `<button class="ghost" onclick="act('${p.id}','now')">Posting sekarang</button>` : ''}
           ${states(p).includes('error') ? `<button class="ghost" onclick="act('${p.id}','retry')">Coba lagi</button>` : ''}
           ${!states(p).includes('posting') ? `<button class="ghost" onclick="act('${p.id}','delete')">Hapus</button>` : ''}
