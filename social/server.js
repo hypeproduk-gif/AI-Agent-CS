@@ -50,6 +50,9 @@ app.set('trust proxy', true); // di belakang Caddy (HTTPS) supaya link cover mem
 
 // cover harus bisa diambil server Meta tanpa login → disajikan publik dengan nama acak
 app.use('/c', express.static(COVERS));
+// ikon & manifest tanpa login (diambil HP saat membuat shortcut)
+for (const f of ['manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'])
+  app.get('/' + f, (_, res) => res.sendFile(path.join(__dirname, 'public', f)));
 
 // login sederhana (Basic Auth) — wajib karena dashboard terbuka di IP publik
 app.use((req, res, next) => {
