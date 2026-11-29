@@ -1,0 +1,373 @@
+{
+  "name": "AI Agent CS - Analisa Meta Ads",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "name": "Tiap Pagi 08:00",
+      "id": "aics-ads-1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "name": "Tes Analisa",
+      "id": "aics-ads-2"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "Gmyy03S7gVyztvRB",
+          "mode": "list",
+          "cachedResultName": "aics_orders",
+          "cachedResultUrl": "/projects/K2OXZkkoLw9p8qNz/datatables/Gmyy03S7gVyztvRB"
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        0
+      ],
+      "name": "Ambil Order",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "id": "aics-ads-3"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "fTIpNCrWZuUOFBDN",
+          "mode": "list",
+          "cachedResultName": "lp_attribution",
+          "cachedResultUrl": "/projects/K2OXZkkoLw9p8qNz/datatables/fTIpNCrWZuUOFBDN"
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        0
+      ],
+      "name": "Ambil Klik LP",
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "id": "aics-ads-4"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Rekap harian untuk Telegram: klik LP, chat masuk, closing, rasio, omzet.\n\nconst TZ = 'Asia/Jakarta';\n\nfunction dayKey(value) {\n  const t = Date.parse(value);\n  if (Number.isNaN(t)) return '';\n  return new Date(t).toLocaleDateString('en-CA', { timeZone: TZ }); // YYYY-MM-DD\n}\n\nfunction pct(a, b) {\n  return b ? (Math.round((a / b) * 1000) / 10).toString().replace('.', ',') + '%' : '-';\n}\n\nfunction idr(n) {\n  return 'Rp' + Math.round(n || 0).toLocaleString('id-ID');\n}\n\nconst PAID_STATUSES = ['confirmed', 'in_process', 'ready', 'shipped', 'completed'];\n\n// Closing: COD (tidak dibatalkan) atau transfer yang sudah dibayar/confirmed di Scalev.\nfunction isClosing(o) {\n  if (o.status === 'canceled' || o.status === 'closed') return false;\n  if (o.method === 'cod') return true;\n  return o.payment_status === 'paid' || o.payment_status === 'settled' || PAID_STATUSES.includes(o.status);\n}\n\nfunction dailyRecap({ clicks = [], leads = [], orders = [] }, now = new Date()) {\n  const today = dayKey(now.toISOString());\n  const clickToday = clicks.filter((c) => dayKey(c.clicked_at) === today);\n  const newChats = leads.filter((l) => dayKey(l.first_chat_at) === today);\n  const activeChats = leads.filter((l) => dayKey(l.last_chat_at) === today);\n  const allToday = orders.filter((o) => dayKey(o.created_at) === today);\n  const ordersToday = allToday.filter(isClosing);\n  const waitingTransfer = allToday.filter((o) => !isClosing(o) && o.method !== 'cod' && o.status !== 'canceled');\n  // Closing = pembeli unik (1 nomor = 1 closing; order dobel/tes dari nomor yang sama tidak menggelembungkan rasio).\n  const buyers = new Set(ordersToday.map((o) => o.phone || o.order_id)).size;\n  const cod = ordersToday.filter((o) => o.method === 'cod');\n  const omzet = ordersToday.reduce((s, o) => s + Number(o.total || 0), 0);\n  const produk = ordersToday.reduce((s, o) => s + Number(o.price || 0), 0);\n  const fromAds = ordersToday.filter((o) => o.ref).length;\n  const tanggal = new Date(now).toLocaleDateString('id-ID', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });\n\n  const text = [\n    `📊 *REKAP AI CS* — ${tanggal}`,\n    '',\n    `🖱️ Klik tombol WA (LP): ${clickToday.length}`,\n    `💬 Chat masuk (lead baru): ${newChats.length}`,\n    `🗨️ Chat aktif hari ini: ${activeChats.length}`,\n    `🛒 Closing: ${buyers} pembeli • ${ordersToday.length} order (COD ${cod.length} • Transfer lunas ${ordersToday.length - cod.length})`,\n    `⏳ Transfer menunggu pembayaran: ${waitingTransfer.length}`,\n    '',\n    `📈 Rasio closing / chat aktif: ${pct(buyers, activeChats.length)}`,\n    `📈 Rasio chat masuk / klik LP: ${pct(newChats.length, clickToday.length)}`,\n    '',\n    `💰 Omzet (total bayar): ${idr(omzet)}`,\n    `🧴 Nilai produk: ${idr(produk)}`,\n    `🎯 Closing dari iklan (ada kode ref): ${fromAds}`,\n  ].join('\\n');\n\n  return { text, today, counts: { clicks: clickToday.length, newChats: newChats.length, activeChats: activeChats.length, orders: ordersToday.length, omzet, produk } };\n}\n\n// Analisa otomatis Meta Ads (harian 08:00 WIB) → Telegram.\n// Data: Graph API /act_{id}/insights level ad, 7 hari terakhir per hari (time_increment=1).\n// Hasil: ringkasan akun, aksi per iklan (MATIKAN / SCALE / FATIGUE / CREATIVE LEMAH / PANTAU),\n// closing riil dari aics_orders (lewat ref → lp_attribution.utm_content/utm_campaign), lalu Claude\n// menulis 3–5 rekomendasi prioritas. Token: credential \"Meta CAPI\" (butuh izin ads_read).\n\n// Akun aktif. Hapus yang tidak dipakai.\nconst AD_ACCOUNTS = [\n  { id: '1352437720385356', name: 'midha 2' },\n  { id: '489926849154617', name: '489926849154617' },\n  { id: '918717105876251', name: 'PARENTING' },\n  { id: '195373243319242', name: 'Kartika 01' },\n  { id: '1943338766018482', name: 'SKINCARE' },\n  { id: '349544474374586', name: 'c cantik berseri' },\n  { id: '670585581856219', name: 'b cantik berseri' },\n  { id: '4267319736888402', name: 'Ghina 3' },\n  { id: '2124529904624650', name: 'Ghina 2' },\n];\n\n// Ambang keputusan (Rupiah). Sesuaikan dengan margin produk.\nconst ADS_RULES = {\n  targetCpa: 60000, // biaya per closing yang masih untung\n  killSpend: 1.5, // spend ≥ 1,5× target CPA tanpa closing → matikan\n  minRoas: 2, // ROAS minimal untuk scale\n  minCtr: 0.8, // % CTR link; di bawah ini = creative lemah\n  maxFrequency: 3, // frekuensi 7 hari; di atas ini + CTR turun = fatigue\n  ctrDrop: 0.3, // CTR kemarin turun ≥30% dari rata-rata 6 hari sebelumnya\n  minSpendToJudge: 20000, // iklan di bawah ini belum dinilai\n};\n\nconst INSIGHT_FIELDS = [\n  'account_id', 'campaign_id', 'campaign_name', 'adset_id', 'adset_name', 'ad_id', 'ad_name',\n  'spend', 'impressions', 'reach', 'frequency', 'inline_link_clicks', 'actions', 'action_values', 'date_start',\n].join(',');\n\n// Satu item per akun → node HTTP \"Meta Insights\" dijalankan per item.\nfunction insightRequests() {\n  return AD_ACCOUNTS.map((a) => ({\n    account: a,\n    path: `act_${a.id}/insights`,\n    query: { level: 'ad', date_preset: 'last_7d', time_increment: 1, fields: INSIGHT_FIELDS, limit: 500 },\n  }));\n}\n\nconst RESULT_ACTIONS = {\n  purchase: ['offsite_conversion.fb_pixel_purchase', 'purchase', 'omni_purchase'],\n  chat: ['onsite_conversion.messaging_conversation_started_7d'],\n  lead: ['lead', 'offsite_conversion.fb_pixel_lead'],\n};\n\nfunction actionValue(list, types) {\n  const found = (list || []).filter((a) => types.includes(a.action_type));\n  // Ambil satu tipe saja (tipe pertama yang ada) supaya purchase tidak terhitung dobel.\n  for (const t of types) {\n    const a = found.find((x) => x.action_type === t);\n    if (a) return Number(a.value || 0);\n  }\n  return 0;\n}\n\nconst num = (v) => Number(v || 0);\nconst rp = (n) => 'Rp' + Math.round(n || 0).toLocaleString('id-ID');\nconst pct1 = (n) => (Math.round(n * 10) / 10).toString().replace('.', ',') + '%';\n\n// Closing riil dari sistem CS: order.ref → atribusi LP → utm_content (ad id/nama) / utm_campaign.\nfunction realClosings(orders = [], attribution = [], sinceKey) {\n  const byRef = {};\n  attribution.forEach((a) => { if (a && a.ref) byRef[a.ref] = a; });\n  const out = {};\n  orders.filter((o) => o.ref && o.status !== 'canceled' && (!sinceKey || dayKey(o.created_at) >= sinceKey)).forEach((o) => {\n    const a = byRef[o.ref];\n    if (!a) return;\n    for (const key of [a.utm_content, a.utm_campaign].filter(Boolean)) {\n      const k = String(key).toLowerCase();\n      out[k] = out[k] || { count: 0, revenue: 0 };\n      out[k].count += 1;\n      out[k].revenue += num(o.total);\n    }\n  });\n  return out;\n}\n\nfunction analyzeAds(rows = [], { orders = [], attribution = [] } = {}, now = new Date(), rules = ADS_RULES) {\n  const yesterday = dayKey(new Date(now.getTime() - 86400000).toISOString());\n  const days = rows.map((r) => r.date_start).filter(Boolean).sort();\n  const since = days[0] || yesterday;\n  const closings = realClosings(orders, attribution, since);\n\n  const ads = {};\n  for (const r of rows) {\n    if (!r || !r.ad_id) continue;\n    const a = ads[r.ad_id] = ads[r.ad_id] || {\n      id: r.ad_id, name: r.ad_name, campaign: r.campaign_name, campaignId: r.campaign_id, adset: r.adset_name,\n      account: r.account_id, spend: 0, impressions: 0, clicks: 0, purchases: 0, revenue: 0, chats: 0, leads: 0,\n      freqMax: 0, y: { spend: 0, impressions: 0, clicks: 0 }, prev: { impressions: 0, clicks: 0 },\n    };\n    const spend = num(r.spend); const imp = num(r.impressions); const clk = num(r.inline_link_clicks);\n    a.spend += spend; a.impressions += imp; a.clicks += clk;\n    a.purchases += actionValue(r.actions, RESULT_ACTIONS.purchase);\n    a.revenue += actionValue(r.action_values, RESULT_ACTIONS.purchase);\n    a.chats += actionValue(r.actions, RESULT_ACTIONS.chat);\n    a.leads += actionValue(r.actions, RESULT_ACTIONS.lead);\n    a.freqMax = Math.max(a.freqMax, num(r.frequency));\n    if (r.date_start === yesterday) { a.y.spend += spend; a.y.impressions += imp; a.y.clicks += clk; } else { a.prev.impressions += imp; a.prev.clicks += clk; }\n  }\n\n  const list = Object.values(ads).map((a) => {\n    const real = closings[String(a.id).toLowerCase()] || closings[String(a.name || '').toLowerCase()] || null;\n    const results = Math.max(a.purchases, real ? real.count : 0);\n    const revenue = Math.max(a.revenue, real ? real.revenue : 0);\n    const ctr = a.impressions ? (a.clicks / a.impressions) * 100 : 0;\n    const ctrY = a.y.impressions ? (a.y.clicks / a.y.impressions) * 100 : 0;\n    const ctrPrev = a.prev.impressions ? (a.prev.clicks / a.prev.impressions) * 100 : 0;\n    const m = {\n      ...a, results, revenue, realClosing: real ? real.count : 0, ctr, ctrY, ctrPrev,\n      cpm: a.impressions ? (a.spend / a.impressions) * 1000 : 0,\n      cpc: a.clicks ? a.spend / a.clicks : 0,\n      cpa: results ? a.spend / results : 0,\n      costPerChat: a.chats ? a.spend / a.chats : 0,\n      roas: a.spend ? revenue / a.spend : 0,\n    };\n    m.action = decide(m, rules);\n    return m;\n  }).sort((x, y) => y.spend - x.spend);\n\n  const total = list.reduce((s, a) => ({\n    spend: s.spend + a.spend, impressions: s.impressions + a.impressions, clicks: s.clicks + a.clicks,\n    results: s.results + a.results, revenue: s.revenue + a.revenue, chats: s.chats + a.chats, ySpend: s.ySpend + a.y.spend,\n  }), { spend: 0, impressions: 0, clicks: 0, results: 0, revenue: 0, chats: 0, ySpend: 0 });\n  total.ctr = total.impressions ? (total.clicks / total.impressions) * 100 : 0;\n  total.cpa = total.results ? total.spend / total.results : 0;\n  total.roas = total.spend ? total.revenue / total.spend : 0;\n\n  return { since, until: yesterday, total, ads: list };\n}\n\nfunction decide(a, r) {\n  if (a.spend < r.minSpendToJudge) return { code: 'BARU', label: '⚪ Belum cukup data' };\n  if (!a.results && a.spend >= r.targetCpa * r.killSpend) return { code: 'KILL', label: '🔴 MATIKAN', why: `spend ${rp(a.spend)} tanpa closing` };\n  if (a.results && a.cpa > r.targetCpa * r.killSpend) return { code: 'KILL', label: '🔴 MATIKAN', why: `CPA ${rp(a.cpa)} jauh di atas target` };\n  const dropped = a.ctrPrev && a.ctrY && a.ctrY < a.ctrPrev * (1 - r.ctrDrop);\n  if (a.freqMax > r.maxFrequency && dropped) return { code: 'FATIGUE', label: '🟠 FATIGUE — ganti creative', why: `freq ${a.freqMax.toFixed(1)}, CTR ${pct1(a.ctrPrev)}→${pct1(a.ctrY)}` };\n  if (a.results && a.cpa <= r.targetCpa && (a.roas >= r.minRoas || !a.revenue)) return { code: 'SCALE', label: '🟢 SCALE +20%', why: `CPA ${rp(a.cpa)}${a.roas ? `, ROAS ${a.roas.toFixed(1)}` : ''}` };\n  if (a.ctr < r.minCtr) return { code: 'WEAK', label: '🟡 CREATIVE LEMAH', why: `CTR ${pct1(a.ctr)}` };\n  return { code: 'HOLD', label: '🔵 PANTAU' };\n}\n\n// Ringkas data untuk Claude (hemat token).\nfunction adsAdviceRequest(analysis, model = 'claude-haiku-5-5') {\n  const rows = analysis.ads.slice(0, 30).map((a) => [\n    a.name, a.campaign, rp(a.spend), `CTR ${pct1(a.ctr)}`, `CPM ${rp(a.cpm)}`, `freq ${a.freqMax.toFixed(1)}`,\n    `chat ${a.chats}`, `closing ${a.results}`, a.cpa ? `CPA ${rp(a.cpa)}` : 'CPA -', a.roas ? `ROAS ${a.roas.toFixed(1)}` : '', a.action.code,\n  ].join(' | ')).join('\\n');\n  return {\n    model,\n    max_tokens: 900,\n    system: 'Kamu media buyer Meta Ads senior untuk brand D2C Indonesia (jualan via WhatsApp, COD). ' +\n      `Target CPA ${rp(ADS_RULES.targetCpa)}. Dari data 7 hari per iklan, tulis 3–5 rekomendasi PRIORITAS yang bisa langsung dieksekusi hari ini ` +\n      '(sebut nama iklan/campaign, aksi spesifik, alasan berbasis angka). Sertakan 1 hipotesis kenapa creative pemenang menang dan ide creative lanjutan. ' +\n      'Bahasa Indonesia, singkat, format bullet \"• \", tanpa markdown tebal, tanpa pembuka/penutup.',\n    messages: [{ role: 'user', content: `Periode ${analysis.since} s/d ${analysis.until}\\nTotal spend ${rp(analysis.total.spend)}, closing ${analysis.total.results}, CPA ${rp(analysis.total.cpa)}, ROAS ${analysis.total.roas.toFixed(2)}\\n\\nnama | campaign | spend | CTR | CPM | freq | chat | closing | CPA | ROAS | aksi_sistem\\n${rows}` }],\n  };\n}\n\nfunction adsReportText(analysis, response, errors = []) {\n  const t = analysis.total;\n  const advice = ((response && response.content) || []).filter((c) => c.type === 'text').map((c) => c.text).join('\\n').trim();\n  const group = (code) => analysis.ads.filter((a) => a.action.code === code);\n  const line = (a) => `• ${a.name} — ${rp(a.spend)}${a.action.why ? ` (${a.action.why})` : ''}`;\n  const section = (title, code, max = 8) => {\n    const g = group(code);\n    return g.length ? ['', title, ...g.slice(0, max).map(line)] : [];\n  };\n  return [\n    `📣 ANALISA META ADS — ${analysis.since} s/d ${analysis.until}`,\n    '',\n    `💸 Spend 7 hari: ${rp(t.spend)} (kemarin ${rp(t.ySpend)})`,\n    `🖱️ CTR link: ${pct1(t.ctr)} • 💬 Chat: ${t.chats}`,\n    `🛒 Closing: ${t.results} • CPA ${t.cpa ? rp(t.cpa) : '-'} • ROAS ${t.roas ? t.roas.toFixed(2) : '-'}`,\n    ...section('🔴 MATIKAN', 'KILL'),\n    ...section('🟢 SCALE', 'SCALE'),\n    ...section('🟠 FATIGUE (ganti creative)', 'FATIGUE'),\n    ...section('🟡 CREATIVE LEMAH', 'WEAK', 5),\n    ...(advice ? ['', '🧠 REKOMENDASI AI', advice] : []),\n    ...(errors.length ? ['', '⚠️ Gagal ambil data: ' + errors.join('; ')] : []),\n    ...(!analysis.ads.length ? ['', 'Tidak ada iklan dengan delivery 7 hari terakhir.'] : []),\n  ].join('\\n').slice(0, 4000);\n}\n\nreturn insightRequests().map((r) => ({ json: r }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "name": "Daftar Akun",
+      "id": "aics-ads-5"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://graph.facebook.com/v21.0/{{ $json.path }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendQuery": true,
+        "specifyQuery": "json",
+        "jsonQuery": "={{ JSON.stringify($json.query) }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        0
+      ],
+      "name": "Meta Insights",
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "id": "aics-ads-6",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "W8dP10pnhXyMNutz",
+          "name": "Meta CAPI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Rekap harian untuk Telegram: klik LP, chat masuk, closing, rasio, omzet.\n\nconst TZ = 'Asia/Jakarta';\n\nfunction dayKey(value) {\n  const t = Date.parse(value);\n  if (Number.isNaN(t)) return '';\n  return new Date(t).toLocaleDateString('en-CA', { timeZone: TZ }); // YYYY-MM-DD\n}\n\nfunction pct(a, b) {\n  return b ? (Math.round((a / b) * 1000) / 10).toString().replace('.', ',') + '%' : '-';\n}\n\nfunction idr(n) {\n  return 'Rp' + Math.round(n || 0).toLocaleString('id-ID');\n}\n\nconst PAID_STATUSES = ['confirmed', 'in_process', 'ready', 'shipped', 'completed'];\n\n// Closing: COD (tidak dibatalkan) atau transfer yang sudah dibayar/confirmed di Scalev.\nfunction isClosing(o) {\n  if (o.status === 'canceled' || o.status === 'closed') return false;\n  if (o.method === 'cod') return true;\n  return o.payment_status === 'paid' || o.payment_status === 'settled' || PAID_STATUSES.includes(o.status);\n}\n\nfunction dailyRecap({ clicks = [], leads = [], orders = [] }, now = new Date()) {\n  const today = dayKey(now.toISOString());\n  const clickToday = clicks.filter((c) => dayKey(c.clicked_at) === today);\n  const newChats = leads.filter((l) => dayKey(l.first_chat_at) === today);\n  const activeChats = leads.filter((l) => dayKey(l.last_chat_at) === today);\n  const allToday = orders.filter((o) => dayKey(o.created_at) === today);\n  const ordersToday = allToday.filter(isClosing);\n  const waitingTransfer = allToday.filter((o) => !isClosing(o) && o.method !== 'cod' && o.status !== 'canceled');\n  // Closing = pembeli unik (1 nomor = 1 closing; order dobel/tes dari nomor yang sama tidak menggelembungkan rasio).\n  const buyers = new Set(ordersToday.map((o) => o.phone || o.order_id)).size;\n  const cod = ordersToday.filter((o) => o.method === 'cod');\n  const omzet = ordersToday.reduce((s, o) => s + Number(o.total || 0), 0);\n  const produk = ordersToday.reduce((s, o) => s + Number(o.price || 0), 0);\n  const fromAds = ordersToday.filter((o) => o.ref).length;\n  const tanggal = new Date(now).toLocaleDateString('id-ID', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });\n\n  const text = [\n    `📊 *REKAP AI CS* — ${tanggal}`,\n    '',\n    `🖱️ Klik tombol WA (LP): ${clickToday.length}`,\n    `💬 Chat masuk (lead baru): ${newChats.length}`,\n    `🗨️ Chat aktif hari ini: ${activeChats.length}`,\n    `🛒 Closing: ${buyers} pembeli • ${ordersToday.length} order (COD ${cod.length} • Transfer lunas ${ordersToday.length - cod.length})`,\n    `⏳ Transfer menunggu pembayaran: ${waitingTransfer.length}`,\n    '',\n    `📈 Rasio closing / chat aktif: ${pct(buyers, activeChats.length)}`,\n    `📈 Rasio chat masuk / klik LP: ${pct(newChats.length, clickToday.length)}`,\n    '',\n    `💰 Omzet (total bayar): ${idr(omzet)}`,\n    `🧴 Nilai produk: ${idr(produk)}`,\n    `🎯 Closing dari iklan (ada kode ref): ${fromAds}`,\n  ].join('\\n');\n\n  return { text, today, counts: { clicks: clickToday.length, newChats: newChats.length, activeChats: activeChats.length, orders: ordersToday.length, omzet, produk } };\n}\n\n// Analisa otomatis Meta Ads (harian 08:00 WIB) → Telegram.\n// Data: Graph API /act_{id}/insights level ad, 7 hari terakhir per hari (time_increment=1).\n// Hasil: ringkasan akun, aksi per iklan (MATIKAN / SCALE / FATIGUE / CREATIVE LEMAH / PANTAU),\n// closing riil dari aics_orders (lewat ref → lp_attribution.utm_content/utm_campaign), lalu Claude\n// menulis 3–5 rekomendasi prioritas. Token: credential \"Meta CAPI\" (butuh izin ads_read).\n\n// Akun aktif. Hapus yang tidak dipakai.\nconst AD_ACCOUNTS = [\n  { id: '1352437720385356', name: 'midha 2' },\n  { id: '489926849154617', name: '489926849154617' },\n  { id: '918717105876251', name: 'PARENTING' },\n  { id: '195373243319242', name: 'Kartika 01' },\n  { id: '1943338766018482', name: 'SKINCARE' },\n  { id: '349544474374586', name: 'c cantik berseri' },\n  { id: '670585581856219', name: 'b cantik berseri' },\n  { id: '4267319736888402', name: 'Ghina 3' },\n  { id: '2124529904624650', name: 'Ghina 2' },\n];\n\n// Ambang keputusan (Rupiah). Sesuaikan dengan margin produk.\nconst ADS_RULES = {\n  targetCpa: 60000, // biaya per closing yang masih untung\n  killSpend: 1.5, // spend ≥ 1,5× target CPA tanpa closing → matikan\n  minRoas: 2, // ROAS minimal untuk scale\n  minCtr: 0.8, // % CTR link; di bawah ini = creative lemah\n  maxFrequency: 3, // frekuensi 7 hari; di atas ini + CTR turun = fatigue\n  ctrDrop: 0.3, // CTR kemarin turun ≥30% dari rata-rata 6 hari sebelumnya\n  minSpendToJudge: 20000, // iklan di bawah ini belum dinilai\n};\n\nconst INSIGHT_FIELDS = [\n  'account_id', 'campaign_id', 'campaign_name', 'adset_id', 'adset_name', 'ad_id', 'ad_name',\n  'spend', 'impressions', 'reach', 'frequency', 'inline_link_clicks', 'actions', 'action_values', 'date_start',\n].join(',');\n\n// Satu item per akun → node HTTP \"Meta Insights\" dijalankan per item.\nfunction insightRequests() {\n  return AD_ACCOUNTS.map((a) => ({\n    account: a,\n    path: `act_${a.id}/insights`,\n    query: { level: 'ad', date_preset: 'last_7d', time_increment: 1, fields: INSIGHT_FIELDS, limit: 500 },\n  }));\n}\n\nconst RESULT_ACTIONS = {\n  purchase: ['offsite_conversion.fb_pixel_purchase', 'purchase', 'omni_purchase'],\n  chat: ['onsite_conversion.messaging_conversation_started_7d'],\n  lead: ['lead', 'offsite_conversion.fb_pixel_lead'],\n};\n\nfunction actionValue(list, types) {\n  const found = (list || []).filter((a) => types.includes(a.action_type));\n  // Ambil satu tipe saja (tipe pertama yang ada) supaya purchase tidak terhitung dobel.\n  for (const t of types) {\n    const a = found.find((x) => x.action_type === t);\n    if (a) return Number(a.value || 0);\n  }\n  return 0;\n}\n\nconst num = (v) => Number(v || 0);\nconst rp = (n) => 'Rp' + Math.round(n || 0).toLocaleString('id-ID');\nconst pct1 = (n) => (Math.round(n * 10) / 10).toString().replace('.', ',') + '%';\n\n// Closing riil dari sistem CS: order.ref → atribusi LP → utm_content (ad id/nama) / utm_campaign.\nfunction realClosings(orders = [], attribution = [], sinceKey) {\n  const byRef = {};\n  attribution.forEach((a) => { if (a && a.ref) byRef[a.ref] = a; });\n  const out = {};\n  orders.filter((o) => o.ref && o.status !== 'canceled' && (!sinceKey || dayKey(o.created_at) >= sinceKey)).forEach((o) => {\n    const a = byRef[o.ref];\n    if (!a) return;\n    for (const key of [a.utm_content, a.utm_campaign].filter(Boolean)) {\n      const k = String(key).toLowerCase();\n      out[k] = out[k] || { count: 0, revenue: 0 };\n      out[k].count += 1;\n      out[k].revenue += num(o.total);\n    }\n  });\n  return out;\n}\n\nfunction analyzeAds(rows = [], { orders = [], attribution = [] } = {}, now = new Date(), rules = ADS_RULES) {\n  const yesterday = dayKey(new Date(now.getTime() - 86400000).toISOString());\n  const days = rows.map((r) => r.date_start).filter(Boolean).sort();\n  const since = days[0] || yesterday;\n  const closings = realClosings(orders, attribution, since);\n\n  const ads = {};\n  for (const r of rows) {\n    if (!r || !r.ad_id) continue;\n    const a = ads[r.ad_id] = ads[r.ad_id] || {\n      id: r.ad_id, name: r.ad_name, campaign: r.campaign_name, campaignId: r.campaign_id, adset: r.adset_name,\n      account: r.account_id, spend: 0, impressions: 0, clicks: 0, purchases: 0, revenue: 0, chats: 0, leads: 0,\n      freqMax: 0, y: { spend: 0, impressions: 0, clicks: 0 }, prev: { impressions: 0, clicks: 0 },\n    };\n    const spend = num(r.spend); const imp = num(r.impressions); const clk = num(r.inline_link_clicks);\n    a.spend += spend; a.impressions += imp; a.clicks += clk;\n    a.purchases += actionValue(r.actions, RESULT_ACTIONS.purchase);\n    a.revenue += actionValue(r.action_values, RESULT_ACTIONS.purchase);\n    a.chats += actionValue(r.actions, RESULT_ACTIONS.chat);\n    a.leads += actionValue(r.actions, RESULT_ACTIONS.lead);\n    a.freqMax = Math.max(a.freqMax, num(r.frequency));\n    if (r.date_start === yesterday) { a.y.spend += spend; a.y.impressions += imp; a.y.clicks += clk; } else { a.prev.impressions += imp; a.prev.clicks += clk; }\n  }\n\n  const list = Object.values(ads).map((a) => {\n    const real = closings[String(a.id).toLowerCase()] || closings[String(a.name || '').toLowerCase()] || null;\n    const results = Math.max(a.purchases, real ? real.count : 0);\n    const revenue = Math.max(a.revenue, real ? real.revenue : 0);\n    const ctr = a.impressions ? (a.clicks / a.impressions) * 100 : 0;\n    const ctrY = a.y.impressions ? (a.y.clicks / a.y.impressions) * 100 : 0;\n    const ctrPrev = a.prev.impressions ? (a.prev.clicks / a.prev.impressions) * 100 : 0;\n    const m = {\n      ...a, results, revenue, realClosing: real ? real.count : 0, ctr, ctrY, ctrPrev,\n      cpm: a.impressions ? (a.spend / a.impressions) * 1000 : 0,\n      cpc: a.clicks ? a.spend / a.clicks : 0,\n      cpa: results ? a.spend / results : 0,\n      costPerChat: a.chats ? a.spend / a.chats : 0,\n      roas: a.spend ? revenue / a.spend : 0,\n    };\n    m.action = decide(m, rules);\n    return m;\n  }).sort((x, y) => y.spend - x.spend);\n\n  const total = list.reduce((s, a) => ({\n    spend: s.spend + a.spend, impressions: s.impressions + a.impressions, clicks: s.clicks + a.clicks,\n    results: s.results + a.results, revenue: s.revenue + a.revenue, chats: s.chats + a.chats, ySpend: s.ySpend + a.y.spend,\n  }), { spend: 0, impressions: 0, clicks: 0, results: 0, revenue: 0, chats: 0, ySpend: 0 });\n  total.ctr = total.impressions ? (total.clicks / total.impressions) * 100 : 0;\n  total.cpa = total.results ? total.spend / total.results : 0;\n  total.roas = total.spend ? total.revenue / total.spend : 0;\n\n  return { since, until: yesterday, total, ads: list };\n}\n\nfunction decide(a, r) {\n  if (a.spend < r.minSpendToJudge) return { code: 'BARU', label: '⚪ Belum cukup data' };\n  if (!a.results && a.spend >= r.targetCpa * r.killSpend) return { code: 'KILL', label: '🔴 MATIKAN', why: `spend ${rp(a.spend)} tanpa closing` };\n  if (a.results && a.cpa > r.targetCpa * r.killSpend) return { code: 'KILL', label: '🔴 MATIKAN', why: `CPA ${rp(a.cpa)} jauh di atas target` };\n  const dropped = a.ctrPrev && a.ctrY && a.ctrY < a.ctrPrev * (1 - r.ctrDrop);\n  if (a.freqMax > r.maxFrequency && dropped) return { code: 'FATIGUE', label: '🟠 FATIGUE — ganti creative', why: `freq ${a.freqMax.toFixed(1)}, CTR ${pct1(a.ctrPrev)}→${pct1(a.ctrY)}` };\n  if (a.results && a.cpa <= r.targetCpa && (a.roas >= r.minRoas || !a.revenue)) return { code: 'SCALE', label: '🟢 SCALE +20%', why: `CPA ${rp(a.cpa)}${a.roas ? `, ROAS ${a.roas.toFixed(1)}` : ''}` };\n  if (a.ctr < r.minCtr) return { code: 'WEAK', label: '🟡 CREATIVE LEMAH', why: `CTR ${pct1(a.ctr)}` };\n  return { code: 'HOLD', label: '🔵 PANTAU' };\n}\n\n// Ringkas data untuk Claude (hemat token).\nfunction adsAdviceRequest(analysis, model = 'claude-haiku-5-5') {\n  const rows = analysis.ads.slice(0, 30).map((a) => [\n    a.name, a.campaign, rp(a.spend), `CTR ${pct1(a.ctr)}`, `CPM ${rp(a.cpm)}`, `freq ${a.freqMax.toFixed(1)}`,\n    `chat ${a.chats}`, `closing ${a.results}`, a.cpa ? `CPA ${rp(a.cpa)}` : 'CPA -', a.roas ? `ROAS ${a.roas.toFixed(1)}` : '', a.action.code,\n  ].join(' | ')).join('\\n');\n  return {\n    model,\n    max_tokens: 900,\n    system: 'Kamu media buyer Meta Ads senior untuk brand D2C Indonesia (jualan via WhatsApp, COD). ' +\n      `Target CPA ${rp(ADS_RULES.targetCpa)}. Dari data 7 hari per iklan, tulis 3–5 rekomendasi PRIORITAS yang bisa langsung dieksekusi hari ini ` +\n      '(sebut nama iklan/campaign, aksi spesifik, alasan berbasis angka). Sertakan 1 hipotesis kenapa creative pemenang menang dan ide creative lanjutan. ' +\n      'Bahasa Indonesia, singkat, format bullet \"• \", tanpa markdown tebal, tanpa pembuka/penutup.',\n    messages: [{ role: 'user', content: `Periode ${analysis.since} s/d ${analysis.until}\\nTotal spend ${rp(analysis.total.spend)}, closing ${analysis.total.results}, CPA ${rp(analysis.total.cpa)}, ROAS ${analysis.total.roas.toFixed(2)}\\n\\nnama | campaign | spend | CTR | CPM | freq | chat | closing | CPA | ROAS | aksi_sistem\\n${rows}` }],\n  };\n}\n\nfunction adsReportText(analysis, response, errors = []) {\n  const t = analysis.total;\n  const advice = ((response && response.content) || []).filter((c) => c.type === 'text').map((c) => c.text).join('\\n').trim();\n  const group = (code) => analysis.ads.filter((a) => a.action.code === code);\n  const line = (a) => `• ${a.name} — ${rp(a.spend)}${a.action.why ? ` (${a.action.why})` : ''}`;\n  const section = (title, code, max = 8) => {\n    const g = group(code);\n    return g.length ? ['', title, ...g.slice(0, max).map(line)] : [];\n  };\n  return [\n    `📣 ANALISA META ADS — ${analysis.since} s/d ${analysis.until}`,\n    '',\n    `💸 Spend 7 hari: ${rp(t.spend)} (kemarin ${rp(t.ySpend)})`,\n    `🖱️ CTR link: ${pct1(t.ctr)} • 💬 Chat: ${t.chats}`,\n    `🛒 Closing: ${t.results} • CPA ${t.cpa ? rp(t.cpa) : '-'} • ROAS ${t.roas ? t.roas.toFixed(2) : '-'}`,\n    ...section('🔴 MATIKAN', 'KILL'),\n    ...section('🟢 SCALE', 'SCALE'),\n    ...section('🟠 FATIGUE (ganti creative)', 'FATIGUE'),\n    ...section('🟡 CREATIVE LEMAH', 'WEAK', 5),\n    ...(advice ? ['', '🧠 REKOMENDASI AI', advice] : []),\n    ...(errors.length ? ['', '⚠️ Gagal ambil data: ' + errors.join('; ')] : []),\n    ...(!analysis.ads.length ? ['', 'Tidak ada iklan dengan delivery 7 hari terakhir.'] : []),\n  ].join('\\n').slice(0, 4000);\n}\n\nconst rows = (name) => $(name).all().map((i) => i.json).filter((r) => r && Object.keys(r).length);\nconst accounts = $('Daftar Akun').all().map((i) => i.json.account);\nconst data = []; const errors = [];\n$('Meta Insights').all().forEach((item, i) => {\n  const res = item.json || {};\n  if (res.error) errors.push((accounts[i] ? accounts[i].name : 'akun ' + i) + ': ' + (res.error.message || 'error'));\n  (res.data || []).forEach((r) => data.push(r));\n});\nconst analysis = analyzeAds(data, { orders: rows('Ambil Order'), attribution: rows('Ambil Klik LP') });\nreturn [{ json: { analysis, errors, requestBody: adsAdviceRequest(analysis) } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ],
+      "name": "Analisa Iklan",
+      "id": "aics-ads-7"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "Ada Iklan?",
+              "leftValue": "={{ $json.analysis.ads.length > 0 }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        0
+      ],
+      "name": "Ada Iklan?",
+      "id": "aics-ads-8"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.requestBody) }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1540,
+        0
+      ],
+      "name": "Saran AI",
+      "onError": "continueRegularOutput",
+      "id": "aics-ads-9",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "FccOVLW0D1ArKZsy",
+          "name": "Anthropic API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Rekap harian untuk Telegram: klik LP, chat masuk, closing, rasio, omzet.\n\nconst TZ = 'Asia/Jakarta';\n\nfunction dayKey(value) {\n  const t = Date.parse(value);\n  if (Number.isNaN(t)) return '';\n  return new Date(t).toLocaleDateString('en-CA', { timeZone: TZ }); // YYYY-MM-DD\n}\n\nfunction pct(a, b) {\n  return b ? (Math.round((a / b) * 1000) / 10).toString().replace('.', ',') + '%' : '-';\n}\n\nfunction idr(n) {\n  return 'Rp' + Math.round(n || 0).toLocaleString('id-ID');\n}\n\nconst PAID_STATUSES = ['confirmed', 'in_process', 'ready', 'shipped', 'completed'];\n\n// Closing: COD (tidak dibatalkan) atau transfer yang sudah dibayar/confirmed di Scalev.\nfunction isClosing(o) {\n  if (o.status === 'canceled' || o.status === 'closed') return false;\n  if (o.method === 'cod') return true;\n  return o.payment_status === 'paid' || o.payment_status === 'settled' || PAID_STATUSES.includes(o.status);\n}\n\nfunction dailyRecap({ clicks = [], leads = [], orders = [] }, now = new Date()) {\n  const today = dayKey(now.toISOString());\n  const clickToday = clicks.filter((c) => dayKey(c.clicked_at) === today);\n  const newChats = leads.filter((l) => dayKey(l.first_chat_at) === today);\n  const activeChats = leads.filter((l) => dayKey(l.last_chat_at) === today);\n  const allToday = orders.filter((o) => dayKey(o.created_at) === today);\n  const ordersToday = allToday.filter(isClosing);\n  const waitingTransfer = allToday.filter((o) => !isClosing(o) && o.method !== 'cod' && o.status !== 'canceled');\n  // Closing = pembeli unik (1 nomor = 1 closing; order dobel/tes dari nomor yang sama tidak menggelembungkan rasio).\n  const buyers = new Set(ordersToday.map((o) => o.phone || o.order_id)).size;\n  const cod = ordersToday.filter((o) => o.method === 'cod');\n  const omzet = ordersToday.reduce((s, o) => s + Number(o.total || 0), 0);\n  const produk = ordersToday.reduce((s, o) => s + Number(o.price || 0), 0);\n  const fromAds = ordersToday.filter((o) => o.ref).length;\n  const tanggal = new Date(now).toLocaleDateString('id-ID', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });\n\n  const text = [\n    `📊 *REKAP AI CS* — ${tanggal}`,\n    '',\n    `🖱️ Klik tombol WA (LP): ${clickToday.length}`,\n    `💬 Chat masuk (lead baru): ${newChats.length}`,\n    `🗨️ Chat aktif hari ini: ${activeChats.length}`,\n    `🛒 Closing: ${buyers} pembeli • ${ordersToday.length} order (COD ${cod.length} • Transfer lunas ${ordersToday.length - cod.length})`,\n    `⏳ Transfer menunggu pembayaran: ${waitingTransfer.length}`,\n    '',\n    `📈 Rasio closing / chat aktif: ${pct(buyers, activeChats.length)}`,\n    `📈 Rasio chat masuk / klik LP: ${pct(newChats.length, clickToday.length)}`,\n    '',\n    `💰 Omzet (total bayar): ${idr(omzet)}`,\n    `🧴 Nilai produk: ${idr(produk)}`,\n    `🎯 Closing dari iklan (ada kode ref): ${fromAds}`,\n  ].join('\\n');\n\n  return { text, today, counts: { clicks: clickToday.length, newChats: newChats.length, activeChats: activeChats.length, orders: ordersToday.length, omzet, produk } };\n}\n\n// Analisa otomatis Meta Ads (harian 08:00 WIB) → Telegram.\n// Data: Graph API /act_{id}/insights level ad, 7 hari terakhir per hari (time_increment=1).\n// Hasil: ringkasan akun, aksi per iklan (MATIKAN / SCALE / FATIGUE / CREATIVE LEMAH / PANTAU),\n// closing riil dari aics_orders (lewat ref → lp_attribution.utm_content/utm_campaign), lalu Claude\n// menulis 3–5 rekomendasi prioritas. Token: credential \"Meta CAPI\" (butuh izin ads_read).\n\n// Akun aktif. Hapus yang tidak dipakai.\nconst AD_ACCOUNTS = [\n  { id: '1352437720385356', name: 'midha 2' },\n  { id: '489926849154617', name: '489926849154617' },\n  { id: '918717105876251', name: 'PARENTING' },\n  { id: '195373243319242', name: 'Kartika 01' },\n  { id: '1943338766018482', name: 'SKINCARE' },\n  { id: '349544474374586', name: 'c cantik berseri' },\n  { id: '670585581856219', name: 'b cantik berseri' },\n  { id: '4267319736888402', name: 'Ghina 3' },\n  { id: '2124529904624650', name: 'Ghina 2' },\n];\n\n// Ambang keputusan (Rupiah). Sesuaikan dengan margin produk.\nconst ADS_RULES = {\n  targetCpa: 60000, // biaya per closing yang masih untung\n  killSpend: 1.5, // spend ≥ 1,5× target CPA tanpa closing → matikan\n  minRoas: 2, // ROAS minimal untuk scale\n  minCtr: 0.8, // % CTR link; di bawah ini = creative lemah\n  maxFrequency: 3, // frekuensi 7 hari; di atas ini + CTR turun = fatigue\n  ctrDrop: 0.3, // CTR kemarin turun ≥30% dari rata-rata 6 hari sebelumnya\n  minSpendToJudge: 20000, // iklan di bawah ini belum dinilai\n};\n\nconst INSIGHT_FIELDS = [\n  'account_id', 'campaign_id', 'campaign_name', 'adset_id', 'adset_name', 'ad_id', 'ad_name',\n  'spend', 'impressions', 'reach', 'frequency', 'inline_link_clicks', 'actions', 'action_values', 'date_start',\n].join(',');\n\n// Satu item per akun → node HTTP \"Meta Insights\" dijalankan per item.\nfunction insightRequests() {\n  return AD_ACCOUNTS.map((a) => ({\n    account: a,\n    path: `act_${a.id}/insights`,\n    query: { level: 'ad', date_preset: 'last_7d', time_increment: 1, fields: INSIGHT_FIELDS, limit: 500 },\n  }));\n}\n\nconst RESULT_ACTIONS = {\n  purchase: ['offsite_conversion.fb_pixel_purchase', 'purchase', 'omni_purchase'],\n  chat: ['onsite_conversion.messaging_conversation_started_7d'],\n  lead: ['lead', 'offsite_conversion.fb_pixel_lead'],\n};\n\nfunction actionValue(list, types) {\n  const found = (list || []).filter((a) => types.includes(a.action_type));\n  // Ambil satu tipe saja (tipe pertama yang ada) supaya purchase tidak terhitung dobel.\n  for (const t of types) {\n    const a = found.find((x) => x.action_type === t);\n    if (a) return Number(a.value || 0);\n  }\n  return 0;\n}\n\nconst num = (v) => Number(v || 0);\nconst rp = (n) => 'Rp' + Math.round(n || 0).toLocaleString('id-ID');\nconst pct1 = (n) => (Math.round(n * 10) / 10).toString().replace('.', ',') + '%';\n\n// Closing riil dari sistem CS: order.ref → atribusi LP → utm_content (ad id/nama) / utm_campaign.\nfunction realClosings(orders = [], attribution = [], sinceKey) {\n  const byRef = {};\n  attribution.forEach((a) => { if (a && a.ref) byRef[a.ref] = a; });\n  const out = {};\n  orders.filter((o) => o.ref && o.status !== 'canceled' && (!sinceKey || dayKey(o.created_at) >= sinceKey)).forEach((o) => {\n    const a = byRef[o.ref];\n    if (!a) return;\n    for (const key of [a.utm_content, a.utm_campaign].filter(Boolean)) {\n      const k = String(key).toLowerCase();\n      out[k] = out[k] || { count: 0, revenue: 0 };\n      out[k].count += 1;\n      out[k].revenue += num(o.total);\n    }\n  });\n  return out;\n}\n\nfunction analyzeAds(rows = [], { orders = [], attribution = [] } = {}, now = new Date(), rules = ADS_RULES) {\n  const yesterday = dayKey(new Date(now.getTime() - 86400000).toISOString());\n  const days = rows.map((r) => r.date_start).filter(Boolean).sort();\n  const since = days[0] || yesterday;\n  const closings = realClosings(orders, attribution, since);\n\n  const ads = {};\n  for (const r of rows) {\n    if (!r || !r.ad_id) continue;\n    const a = ads[r.ad_id] = ads[r.ad_id] || {\n      id: r.ad_id, name: r.ad_name, campaign: r.campaign_name, campaignId: r.campaign_id, adset: r.adset_name,\n      account: r.account_id, spend: 0, impressions: 0, clicks: 0, purchases: 0, revenue: 0, chats: 0, leads: 0,\n      freqMax: 0, y: { spend: 0, impressions: 0, clicks: 0 }, prev: { impressions: 0, clicks: 0 },\n    };\n    const spend = num(r.spend); const imp = num(r.impressions); const clk = num(r.inline_link_clicks);\n    a.spend += spend; a.impressions += imp; a.clicks += clk;\n    a.purchases += actionValue(r.actions, RESULT_ACTIONS.purchase);\n    a.revenue += actionValue(r.action_values, RESULT_ACTIONS.purchase);\n    a.chats += actionValue(r.actions, RESULT_ACTIONS.chat);\n    a.leads += actionValue(r.actions, RESULT_ACTIONS.lead);\n    a.freqMax = Math.max(a.freqMax, num(r.frequency));\n    if (r.date_start === yesterday) { a.y.spend += spend; a.y.impressions += imp; a.y.clicks += clk; } else { a.prev.impressions += imp; a.prev.clicks += clk; }\n  }\n\n  const list = Object.values(ads).map((a) => {\n    const real = closings[String(a.id).toLowerCase()] || closings[String(a.name || '').toLowerCase()] || null;\n    const results = Math.max(a.purchases, real ? real.count : 0);\n    const revenue = Math.max(a.revenue, real ? real.revenue : 0);\n    const ctr = a.impressions ? (a.clicks / a.impressions) * 100 : 0;\n    const ctrY = a.y.impressions ? (a.y.clicks / a.y.impressions) * 100 : 0;\n    const ctrPrev = a.prev.impressions ? (a.prev.clicks / a.prev.impressions) * 100 : 0;\n    const m = {\n      ...a, results, revenue, realClosing: real ? real.count : 0, ctr, ctrY, ctrPrev,\n      cpm: a.impressions ? (a.spend / a.impressions) * 1000 : 0,\n      cpc: a.clicks ? a.spend / a.clicks : 0,\n      cpa: results ? a.spend / results : 0,\n      costPerChat: a.chats ? a.spend / a.chats : 0,\n      roas: a.spend ? revenue / a.spend : 0,\n    };\n    m.action = decide(m, rules);\n    return m;\n  }).sort((x, y) => y.spend - x.spend);\n\n  const total = list.reduce((s, a) => ({\n    spend: s.spend + a.spend, impressions: s.impressions + a.impressions, clicks: s.clicks + a.clicks,\n    results: s.results + a.results, revenue: s.revenue + a.revenue, chats: s.chats + a.chats, ySpend: s.ySpend + a.y.spend,\n  }), { spend: 0, impressions: 0, clicks: 0, results: 0, revenue: 0, chats: 0, ySpend: 0 });\n  total.ctr = total.impressions ? (total.clicks / total.impressions) * 100 : 0;\n  total.cpa = total.results ? total.spend / total.results : 0;\n  total.roas = total.spend ? total.revenue / total.spend : 0;\n\n  return { since, until: yesterday, total, ads: list };\n}\n\nfunction decide(a, r) {\n  if (a.spend < r.minSpendToJudge) return { code: 'BARU', label: '⚪ Belum cukup data' };\n  if (!a.results && a.spend >= r.targetCpa * r.killSpend) return { code: 'KILL', label: '🔴 MATIKAN', why: `spend ${rp(a.spend)} tanpa closing` };\n  if (a.results && a.cpa > r.targetCpa * r.killSpend) return { code: 'KILL', label: '🔴 MATIKAN', why: `CPA ${rp(a.cpa)} jauh di atas target` };\n  const dropped = a.ctrPrev && a.ctrY && a.ctrY < a.ctrPrev * (1 - r.ctrDrop);\n  if (a.freqMax > r.maxFrequency && dropped) return { code: 'FATIGUE', label: '🟠 FATIGUE — ganti creative', why: `freq ${a.freqMax.toFixed(1)}, CTR ${pct1(a.ctrPrev)}→${pct1(a.ctrY)}` };\n  if (a.results && a.cpa <= r.targetCpa && (a.roas >= r.minRoas || !a.revenue)) return { code: 'SCALE', label: '🟢 SCALE +20%', why: `CPA ${rp(a.cpa)}${a.roas ? `, ROAS ${a.roas.toFixed(1)}` : ''}` };\n  if (a.ctr < r.minCtr) return { code: 'WEAK', label: '🟡 CREATIVE LEMAH', why: `CTR ${pct1(a.ctr)}` };\n  return { code: 'HOLD', label: '🔵 PANTAU' };\n}\n\n// Ringkas data untuk Claude (hemat token).\nfunction adsAdviceRequest(analysis, model = 'claude-haiku-5-5') {\n  const rows = analysis.ads.slice(0, 30).map((a) => [\n    a.name, a.campaign, rp(a.spend), `CTR ${pct1(a.ctr)}`, `CPM ${rp(a.cpm)}`, `freq ${a.freqMax.toFixed(1)}`,\n    `chat ${a.chats}`, `closing ${a.results}`, a.cpa ? `CPA ${rp(a.cpa)}` : 'CPA -', a.roas ? `ROAS ${a.roas.toFixed(1)}` : '', a.action.code,\n  ].join(' | ')).join('\\n');\n  return {\n    model,\n    max_tokens: 900,\n    system: 'Kamu media buyer Meta Ads senior untuk brand D2C Indonesia (jualan via WhatsApp, COD). ' +\n      `Target CPA ${rp(ADS_RULES.targetCpa)}. Dari data 7 hari per iklan, tulis 3–5 rekomendasi PRIORITAS yang bisa langsung dieksekusi hari ini ` +\n      '(sebut nama iklan/campaign, aksi spesifik, alasan berbasis angka). Sertakan 1 hipotesis kenapa creative pemenang menang dan ide creative lanjutan. ' +\n      'Bahasa Indonesia, singkat, format bullet \"• \", tanpa markdown tebal, tanpa pembuka/penutup.',\n    messages: [{ role: 'user', content: `Periode ${analysis.since} s/d ${analysis.until}\\nTotal spend ${rp(analysis.total.spend)}, closing ${analysis.total.results}, CPA ${rp(analysis.total.cpa)}, ROAS ${analysis.total.roas.toFixed(2)}\\n\\nnama | campaign | spend | CTR | CPM | freq | chat | closing | CPA | ROAS | aksi_sistem\\n${rows}` }],\n  };\n}\n\nfunction adsReportText(analysis, response, errors = []) {\n  const t = analysis.total;\n  const advice = ((response && response.content) || []).filter((c) => c.type === 'text').map((c) => c.text).join('\\n').trim();\n  const group = (code) => analysis.ads.filter((a) => a.action.code === code);\n  const line = (a) => `• ${a.name} — ${rp(a.spend)}${a.action.why ? ` (${a.action.why})` : ''}`;\n  const section = (title, code, max = 8) => {\n    const g = group(code);\n    return g.length ? ['', title, ...g.slice(0, max).map(line)] : [];\n  };\n  return [\n    `📣 ANALISA META ADS — ${analysis.since} s/d ${analysis.until}`,\n    '',\n    `💸 Spend 7 hari: ${rp(t.spend)} (kemarin ${rp(t.ySpend)})`,\n    `🖱️ CTR link: ${pct1(t.ctr)} • 💬 Chat: ${t.chats}`,\n    `🛒 Closing: ${t.results} • CPA ${t.cpa ? rp(t.cpa) : '-'} • ROAS ${t.roas ? t.roas.toFixed(2) : '-'}`,\n    ...section('🔴 MATIKAN', 'KILL'),\n    ...section('🟢 SCALE', 'SCALE'),\n    ...section('🟠 FATIGUE (ganti creative)', 'FATIGUE'),\n    ...section('🟡 CREATIVE LEMAH', 'WEAK', 5),\n    ...(advice ? ['', '🧠 REKOMENDASI AI', advice] : []),\n    ...(errors.length ? ['', '⚠️ Gagal ambil data: ' + errors.join('; ')] : []),\n    ...(!analysis.ads.length ? ['', 'Tidak ada iklan dengan delivery 7 hari terakhir.'] : []),\n  ].join('\\n').slice(0, 4000);\n}\n\nconst d = $('Analisa Iklan').first().json;\nconst res = $('Saran AI').isExecuted ? $('Saran AI').first().json : null;\nreturn [{ json: { text: adsReportText(d.analysis, res, d.errors) } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        0
+      ],
+      "name": "Susun Analisa",
+      "id": "aics-ads-10"
+    },
+    {
+      "parameters": {
+        "chatId": "-5439732568",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1980,
+        0
+      ],
+      "name": "Kirim Analisa",
+      "id": "aics-ads-11",
+      "credentials": {
+        "telegramApi": {
+          "id": "zlj3gcoqYjwXs3yb",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Tiap Pagi 08:00": {
+      "main": [
+        [
+          {
+            "node": "Ambil Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tes Analisa": {
+      "main": [
+        [
+          {
+            "node": "Ambil Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ambil Order": {
+      "main": [
+        [
+          {
+            "node": "Ambil Klik LP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ambil Klik LP": {
+      "main": [
+        [
+          {
+            "node": "Daftar Akun",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daftar Akun": {
+      "main": [
+        [
+          {
+            "node": "Meta Insights",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meta Insights": {
+      "main": [
+        [
+          {
+            "node": "Analisa Iklan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analisa Iklan": {
+      "main": [
+        [
+          {
+            "node": "Ada Iklan?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ada Iklan?": {
+      "main": [
+        [
+          {
+            "node": "Saran AI",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Susun Analisa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Saran AI": {
+      "main": [
+        [
+          {
+            "node": "Susun Analisa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  },
+  "tags": []
+}

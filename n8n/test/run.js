@@ -7,7 +7,7 @@ const assert = require('assert');
 
 const ctx = {};
 vm.createContext(ctx);
-for (const f of ['capi.js', 'recap.js', 'report.js', 'settings.js', 'profile.js', 'product-facts.js', 'prompts.js', 'order-config.js', 'tools.js', 'prepare-context.js', 'parse-reply.js', 'follow-up.js']) {
+for (const f of ['capi.js', 'recap.js', 'report.js', 'settings.js', 'profile.js', 'product-facts.js', 'prompts.js', 'order-config.js', 'tools.js', 'prepare-context.js', 'parse-reply.js', 'follow-up.js', 'ads-analysis.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'src', f), 'utf8'), ctx);
 }
 const { prepareContext, parseReply, detectProduct, isClosingMessage, trimHistory, dailyRecap, dueFollowUp, followUpRequest, followUpText, appendFollowUp } =
@@ -958,5 +958,30 @@ test('web app admin: password dari tabel, simpan, upload, sajikan file', () => {
   assert.ok(up.url.startsWith('https://n8n.filodigital.my.id/webhook/aics-media?f=') && up.url.endsWith('.jpg'));
   const f = new Function('$input', code('Jadi File'))({ first: () => ({ json: { data: 'AAAA', mime: 'image/jpeg', name: 'a.jpg' } }) })[0];
   assert.strictEqual(f.binary.data.mimeType, 'image/jpeg');
+});
+test('analisa meta ads: kill, scale, fatigue, closing riil dari ref LP', () => {
+  const { analyzeAds, adsReportText, adsAdviceRequest, insightRequests } = vm.runInContext('({ analyzeAds, adsReportText, adsAdviceRequest, insightRequests })', ctx);
+  const now = new Date('2026-11-29T01:00:00Z');
+  const d = (day) => '2026-11-' + day;
+  const row = (ad, day, spend, imp, clk, freq, extra = {}) => ({ ad_id: ad, ad_name: 'Ad ' + ad, campaign_name: 'C', date_start: d(day), spend: String(spend), impressions: String(imp), inline_link_clicks: String(clk), frequency: String(freq), ...extra });
+  const rows = [
+    row('1', '27', 60000, 5000, 60, 1.5), row('1', '28', 60000, 5000, 60, 1.5), // 120rb tanpa closing → KILL
+    row('2', '27', 50000, 5000, 100, 1.2, { actions: [{ action_type: 'offsite_conversion.fb_pixel_purchase', value: '2' }, { action_type: 'purchase', value: '2' }], action_values: [{ action_type: 'offsite_conversion.fb_pixel_purchase', value: '300000' }] }),
+    row('3', '22', 10000, 4000, 80, 3.5), row('3', '28', 15000, 4000, 30, 3.8), // CTR anjlok + freq tinggi
+  ];
+  const orders = [{ ref: 'R1', total: '150000', created_at: '2026-11-27T05:00:00Z' }];
+  const attribution = [{ ref: 'R1', utm_content: '3' }];
+  const a = analyzeAds(rows, { orders, attribution }, now);
+  const by = Object.fromEntries(a.ads.map((x) => [x.id, x]));
+  assert.strictEqual(by['1'].action.code, 'KILL');
+  assert.strictEqual(by['2'].results, 2); // tidak dobel
+  assert.strictEqual(by['2'].action.code, 'SCALE');
+  assert.strictEqual(by['3'].realClosing, 1);
+  assert.strictEqual(by['3'].action.code, 'FATIGUE');
+  assert.strictEqual(a.total.spend, 195000);
+  const text = adsReportText(a, { content: [{ type: 'text', text: '• matikan Ad 1' }] }, ['x: token expired']);
+  assert.ok(text.includes('MATIKAN') && text.includes('REKOMENDASI AI') && text.includes('token expired'));
+  assert.ok(adsAdviceRequest(a).messages[0].content.includes('Ad 1'));
+  assert.ok(insightRequests()[0].path.startsWith('act_'));
 });
 console.log(`${passed} tes lulus (final)`);

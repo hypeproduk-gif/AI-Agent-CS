@@ -1128,3 +1128,83 @@ const adminWorkflow = {
 const adminOut = path.join(__dirname, 'admin-web-app.workflow.json');
 fs.writeFileSync(adminOut, JSON.stringify(finalize(adminWorkflow), null, 2) + '\n');
 console.log('Wrote', path.relative(process.cwd(), adminOut));
+
+// Workflow: analisa Meta Ads harian 08:00 WIB → Telegram (pakai credential "Meta CAPI", token butuh ads_read).
+const adsLib = [src('recap.js'), src('ads-analysis.js')].join('\n');
+const adsListCode = adsLib + `
+return insightRequests().map((r) => ({ json: r }));`;
+const adsAnalyzeCode = adsLib + `
+const rows = (name) => $(name).all().map((i) => i.json).filter((r) => r && Object.keys(r).length);
+const accounts = $('Daftar Akun').all().map((i) => i.json.account);
+const data = []; const errors = [];
+$('Meta Insights').all().forEach((item, i) => {
+  const res = item.json || {};
+  if (res.error) errors.push((accounts[i] ? accounts[i].name : 'akun ' + i) + ': ' + (res.error.message || 'error'));
+  (res.data || []).forEach((r) => data.push(r));
+});
+const analysis = analyzeAds(data, { orders: rows('Ambil Order'), attribution: rows('Ambil Klik LP') });
+return [{ json: { analysis, errors, requestBody: adsAdviceRequest(analysis) } }];`;
+const adsTextCode = adsLib + `
+const d = $('Analisa Iklan').first().json;
+const res = $('Saran AI').isExecuted ? $('Saran AI').first().json : null;
+return [{ json: { text: adsReportText(d.analysis, res, d.errors) } }];`;
+const adsWorkflow = {
+  name: 'AI Agent CS - Analisa Meta Ads',
+  nodes: [
+    node('Tiap Pagi 08:00', 'n8n-nodes-base.scheduleTrigger', 1.2, 0, {
+      rule: { interval: [{ field: 'cronExpression', expression: '0 8 * * *' }] },
+    }),
+    { ...node('Tes Analisa', 'n8n-nodes-base.manualTrigger', 1, 0, {}), position: [0, 200] },
+    getAll('Ambil Order', 220, ORDERS_TABLE),
+    getAll('Ambil Klik LP', 440, ATTRIBUTION_TABLE),
+    node('Daftar Akun', 'n8n-nodes-base.code', 2, 660, { jsCode: adsListCode }),
+    node('Meta Insights', 'n8n-nodes-base.httpRequest', 4.5, 880, {
+      method: 'GET',
+      url: `=https://graph.facebook.com/${META.version}/{{ $json.path }}`,
+      authentication: 'genericCredentialType',
+      genericAuthType: 'httpQueryAuth',
+      sendQuery: true,
+      specifyQuery: 'json',
+      jsonQuery: '={{ JSON.stringify($json.query) }}',
+      options: { response: { response: { neverError: true } }, timeout: 60000 },
+    }, { onError: 'continueRegularOutput', retryOnFail: true, maxTries: 2 }),
+    node('Analisa Iklan', 'n8n-nodes-base.code', 2, 1100, { jsCode: adsAnalyzeCode }),
+    ifNode('Ada Iklan?', 1320, 0, '={{ $json.analysis.ads.length > 0 }}'),
+    node('Saran AI', 'n8n-nodes-base.httpRequest', 4.5, 1540, {
+      method: 'POST',
+      url: 'https://api.anthropic.com/v1/messages',
+      authentication: 'genericCredentialType',
+      genericAuthType: 'httpHeaderAuth',
+      sendHeaders: true,
+      headerParameters: { parameters: [{ name: 'anthropic-version', value: '2023-06-01' }] },
+      sendBody: true,
+      specifyBody: 'json',
+      jsonBody: '={{ JSON.stringify($json.requestBody) }}',
+      options: { response: { response: { neverError: true } }, timeout: 60000 },
+    }, { onError: 'continueRegularOutput' }),
+    node('Susun Analisa', 'n8n-nodes-base.code', 2, 1760, { jsCode: adsTextCode }),
+    node('Kirim Analisa', 'n8n-nodes-base.telegram', 1.2, 1980, {
+      chatId: TELEGRAM_CHAT_ID,
+      text: '={{ $json.text }}',
+      additionalFields: { appendAttribution: false },
+    }),
+  ].map((n, i) => ({ ...n, id: `aics-ads-${i + 1}` })),
+  pinData: {},
+  connections: {
+    'Tiap Pagi 08:00': link('Ambil Order'),
+    'Tes Analisa': link('Ambil Order'),
+    'Ambil Order': link('Ambil Klik LP'),
+    'Ambil Klik LP': link('Daftar Akun'),
+    'Daftar Akun': link('Meta Insights'),
+    'Meta Insights': link('Analisa Iklan'),
+    'Analisa Iklan': link('Ada Iklan?'),
+    'Ada Iklan?': link('Saran AI', 'Susun Analisa'),
+    'Saran AI': link('Susun Analisa'),
+  },
+  active: false,
+  settings: { executionOrder: 'v1', timezone: 'Asia/Jakarta' },
+  tags: [],
+};
+const adsOut = path.join(__dirname, 'analisa-meta-ads.workflow.json');
+fs.writeFileSync(adsOut, JSON.stringify(finalize(adsWorkflow), null, 2) + '\n');
+console.log('Wrote', path.relative(process.cwd(), adsOut));
