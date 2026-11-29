@@ -32,7 +32,7 @@ if (!accounts.length && process.env.META_PAGE_TOKEN) {
   accounts.push({ id: 'utama', token: process.env.META_PAGE_TOKEN, page_id: process.env.FB_PAGE_ID, ig_id: process.env.IG_USER_ID });
   saveAcc();
 }
-const findAcc = (id) => accounts.find((a) => a.id === id) || accounts[0];
+const findAcc = (id) => accounts.find((a) => a.id === id);
 const pub = ({ token, ...a }) => a;
 // lengkapi nama Page / username IG
 (async () => {
@@ -82,7 +82,7 @@ const upload = multer({
 
 const view = (p) => {
   const a = findAcc(p.account);
-  return { ...p, file: undefined, coverFile: undefined, video: p.file ? `/media/${path.basename(p.file)}` : null, accountName: a ? (a.ig_username ? '@' + a.ig_username : a.page_name || 'Page ' + a.page_id) : '?' };
+  return { ...p, file: undefined, coverFile: undefined, video: p.file ? `/media/${path.basename(p.file)}` : null, accountName: a ? (a.ig_username ? '@' + a.ig_username : a.page_name || 'Page ' + a.page_id) : '(akun dihapus)' };
 };
 
 app.get('/api/accounts', async (_, res) => {
