@@ -111,7 +111,7 @@
 
     <label for="bFiles">1. Pilih semua video + thumbnail sekaligus</label>
     <input type="file" id="bFiles" multiple accept="video/*,image/jpeg,image/png">
-    <div class="meta">Thumbnail dipasangkan lewat nama file: <code>produk1.mp4</code> + <code>produk1.jpg</code>.</div>
+    <div class="meta">Dipasangkan lewat <b>nomor di depan nama file</b>: <code>01_diskon.mp4</code> + <code>01_thumb.png</code> + baris CSV <code>01</code>. Tanpa nomor: nama file harus sama.</div>
 
     <label for="bCsv">2. File caption (CSV) <span class="meta">— opsional, <a href="#" id="bTpl">download contoh</a></span></label>
     <input type="file" id="bCsv" accept=".csv,text/csv">
@@ -212,7 +212,8 @@ function parseCSV(text) {
   const head = (rows.shift() || []).map((h) => h.trim().toLowerCase());
   return rows.filter((r) => r.some((x) => x.trim())).map((r) => Object.fromEntries(head.map((h, i) => [h, (r[i] || '').trim()])));
 }
-const base = (n) => n.replace(/\.[^.]+$/, '').toLowerCase();
+// kunci pasangan: nomor di depan nama file (01_xxx.mp4 = 1_yyy.png = baris CSV "01"), kalau tidak ada pakai nama file
+const base = (n) => { n = String(n).replace(/\.[^.]+$/, '').toLowerCase().trim(); const m = n.match(/^(\d+)/); return m ? String(+m[1]) : n; };
 let bulk = [];
 async function buildBulk() {
   const files = [...$('#bFiles').files];
