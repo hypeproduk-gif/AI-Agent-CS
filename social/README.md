@@ -24,6 +24,11 @@ Centang **IG manual** saat membuat posting: FB tetap otomatis, IG tidak dipostin
 Upload file JPG/PNG langsung di form, atau tempel link Dropbox / Google Drive (otomatis diubah jadi link file langsung).
 File cover disajikan publik di `/c/<nama-acak>` karena server Meta harus bisa mengambilnya tanpa login.
 
+### Upload massal
+Tombol **Upload massal**: pilih banyak video + thumbnail sekaligus (thumbnail dipasangkan lewat nama file yang sama),
+opsional file CSV caption (kolom `file`, `caption_ig`, `caption_fb`, `jadwal`), lalu jadwal otomatis
+mulai tanggal X di jam-jam tertentu (mis. `07:00, 12:00, 19:00`). Ada pratinjau sebelum **Jadwalkan semua**.
+
 ### Banyak akun
 Klik **Kelola akun** → tempel **Page access token** (Graph API Explorer → `me/accounts` → `access_token` milik Page yang diinginkan) → **Tambah**.
 Nama Page dan IG yang tertaut terdeteksi otomatis. Pilih akun di dropdown **Akun** saat membuat posting.

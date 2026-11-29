@@ -55,7 +55,7 @@
 <body>
 <header>
   <h1>Autopost IG + FB</h1>
-  <button class="ghost" id="accBtn">Kelola akun</button>
+  <div class="row" style="gap:8px"><button class="ghost" id="bulkBtn">Upload massal</button><button class="ghost" id="accBtn">Kelola akun</button></div>
 </header>
 <main>
   <form class="card" id="form">
@@ -99,6 +99,36 @@
   </form>
 
   <div style="display:grid;gap:16px">
+  <section class="card" id="bulkPanel" style="display:none">
+    <h2>Upload massal</h2>
+    <label for="bAcc" style="margin-top:0">Akun</label>
+    <select id="bAcc"></select>
+    <div class="row" style="margin-top:8px">
+      <label><input type="checkbox" id="bIg" checked> Instagram Reels</label>
+      <label><input type="checkbox" id="bFb" checked> Facebook</label>
+      <label><input type="checkbox" id="bIgm"> IG manual</label>
+    </div>
+
+    <label for="bFiles">1. Pilih semua video + thumbnail sekaligus</label>
+    <input type="file" id="bFiles" multiple accept="video/*,image/jpeg,image/png">
+    <div class="meta">Thumbnail dipasangkan lewat nama file: <code>produk1.mp4</code> + <code>produk1.jpg</code>.</div>
+
+    <label for="bCsv">2. File caption (CSV) <span class="meta">— opsional, <a href="#" id="bTpl">download contoh</a></span></label>
+    <input type="file" id="bCsv" accept=".csv,text/csv">
+    <div class="meta">Kolom: <code>file</code>, <code>caption_ig</code>, <code>caption_fb</code>, <code>jadwal</code> (YYYY-MM-DD HH:MM, opsional). Bisa dibuat di Excel/Google Sheets → simpan sebagai CSV.</div>
+
+    <label>3. Jadwal otomatis <span class="meta">(dipakai kalau kolom jadwal kosong)</span></label>
+    <div class="row" style="flex-wrap:nowrap">
+      <input type="date" id="bDate" style="flex:1">
+      <input type="text" id="bTimes" value="07:00, 12:00, 19:00" style="flex:1" title="jam per hari, pisahkan koma">
+    </div>
+    <div class="meta">Mulai tanggal ini, berurutan di jam-jam tersebut (WIB), lanjut ke hari berikutnya.</div>
+
+    <div id="bPreview" style="margin-top:12px"></div>
+    <button type="button" id="bGo" style="width:100%;margin-top:12px" disabled>Jadwalkan semua</button>
+    <progress id="bProg" max="100" value="0" style="display:none"></progress>
+    <div class="msg" id="bMsg"></div>
+  </section>
   <section class="card" id="accPanel" style="display:none">
     <h2>Akun</h2>
     <div id="accList"></div>
@@ -165,6 +195,97 @@ async function delAcc(id) {
   if (!r.ok) alert((await r.json()).error);
   loadAccounts();
 }
+// ---------- upload massal ----------
+function parseCSV(text) {
+  text = text.replace(/^﻿/, '');
+  const sep = (text.split('\n')[0].match(/;/g) || []).length > (text.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else if (c !== '\r') cur += c; }
+    else if (c === '"') q = true;
+    else if (c === sep) { row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; }
+    else cur += c;
+  }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  const head = (rows.shift() || []).map((h) => h.trim().toLowerCase());
+  return rows.filter((r) => r.some((x) => x.trim())).map((r) => Object.fromEntries(head.map((h, i) => [h, (r[i] || '').trim()])));
+}
+const base = (n) => n.replace(/\.[^.]+$/, '').toLowerCase();
+let bulk = [];
+async function buildBulk() {
+  const files = [...$('#bFiles').files];
+  const videos = files.filter((f) => f.type.startsWith('video/'));
+  const imgs = Object.fromEntries(files.filter((f) => f.type.startsWith('image/')).map((f) => [base(f.name), f]));
+  const rows = $('#bCsv').files[0] ? parseCSV(await $('#bCsv').files[0].text()) : [];
+  const byName = Object.fromEntries(rows.map((r) => [base(r.file || ''), r]));
+  videos.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  // urutan mengikuti CSV kalau ada
+  if (rows.length) videos.sort((a, b) => (rows.indexOf(byName[base(a.name)]) + 1 || 1e9) - (rows.indexOf(byName[base(b.name)]) + 1 || 1e9));
+  const times = $('#bTimes').value.split(',').map((t) => t.trim()).filter((t) => /^\d{1,2}:\d{2}$/.test(t)).map((t) => t.padStart(5, '0'));
+  const start = $('#bDate').value;
+  let slot = 0;
+  bulk = videos.map((v) => {
+    const r = byName[base(v.name)] || {};
+    let at = (r.jadwal || '').replace(' ', 'T');
+    if (!at && start && times.length) {
+      const d = new Date(start + 'T00:00:00+07:00'); d.setUTCDate(d.getUTCDate() + Math.floor(slot / times.length));
+      at = new Date(d.getTime() + 7 * 3600e3).toISOString().slice(0, 10) + 'T' + times[slot % times.length]; slot++;
+    }
+    return { video: v, cover: imgs[base(v.name)], ig: r.caption_ig || '', fb: r.caption_fb || '', at, inCsv: !!byName[base(v.name)] };
+  });
+  $('#bPreview').innerHTML = bulk.length ? `<div class="meta">${bulk.length} video${rows.length ? ` · ${bulk.filter((b) => b.inCsv).length} cocok dengan CSV` : ''}</div>` + bulk.map((b, i) => `
+    <div class="post" style="grid-template-columns:1fr;padding:8px 0">
+      <div class="meta"><b>${i + 1}. ${esc(b.video.name)}</b> ${b.cover ? '· 🖼 ' + esc(b.cover.name) : ''} · ${b.at ? esc(b.at.replace('T', ' ')) + ' WIB' : '<span class="error">langsung</span>'} ${rows.length && !b.inCsv ? '<span class="error">· tidak ada di CSV</span>' : ''}</div>
+      <div class="cap">${esc(b.ig) || '<span class="error">(caption IG kosong)</span>'}</div>
+    </div>`).join('') : '';
+  $('#bGo').disabled = !bulk.length;
+}
+['#bFiles', '#bCsv', '#bDate'].forEach((id) => ($(id).onchange = buildBulk));
+$('#bTimes').oninput = buildBulk;
+$('#bulkBtn').onclick = () => {
+  const p = $('#bulkPanel'); p.style.display = p.style.display ? '' : 'none';
+  $('#bAcc').innerHTML = $('#acc').innerHTML; $('#bAcc').value = $('#acc').value;
+  if (!$('#bDate').value) $('#bDate').value = new Date(Date.now() + 7 * 3600e3 + 864e5).toISOString().slice(0, 10);
+};
+$('#bTpl').onclick = (e) => {
+  e.preventDefault();
+  const csv = '﻿file,caption_ig,caption_fb,jadwal\nproduk1.mp4,"Hook IG baris 1\n\n#hashtag1 #hashtag2","Caption FB + link https://s.shopee.co.id/xxx",2026-12-01 07:00\nproduk2.mp4,"Caption IG video 2","",\n';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'contoh-caption.csv'; a.click();
+};
+function sendOne(b) {
+  return new Promise((ok, fail) => {
+    const fd = new FormData();
+    fd.append('account', $('#bAcc').value);
+    if ($('#bIg').checked) fd.append('ig', 'on');
+    if ($('#bFb').checked) fd.append('fb', 'on');
+    if ($('#bIgm').checked) fd.append('ig_manual', 'on');
+    fd.append('caption_ig', b.ig); fd.append('caption_fb', b.fb || b.ig); fd.append('fb_type', 'reel');
+    if (b.at) fd.append('at', b.at);
+    fd.append('video', b.video);
+    if (b.cover) fd.append('cover_file', b.cover);
+    const x = new XMLHttpRequest(); x.open('POST', '/api/posts');
+    x.upload.onprogress = (e) => ($('#bProg').value = (e.loaded / e.total) * 100);
+    x.onload = () => (x.status === 200 ? ok() : fail(new Error(JSON.parse(x.responseText || '{}').error || x.status)));
+    x.onerror = () => fail(new Error('koneksi putus'));
+    x.send(fd);
+  });
+}
+$('#bGo').onclick = async () => {
+  if (bulk.some((b) => !b.at) && !confirm('Ada video tanpa jadwal → akan langsung diposting. Lanjut?')) return;
+  $('#bGo').disabled = true; $('#bProg').style.display = 'block';
+  let okN = 0; const fails = [];
+  for (const [i, b] of bulk.entries()) {
+    $('#bMsg').textContent = `Mengupload ${i + 1}/${bulk.length}: ${b.video.name}…`;
+    try { await sendOne(b); okN++; } catch (e) { fails.push(`${b.video.name}: ${e.message}`); }
+    load();
+  }
+  $('#bProg').style.display = 'none'; $('#bGo').disabled = false;
+  $('#bMsg').innerHTML = `✔ ${okN} terjadwal.` + (fails.length ? `<div class="err">${fails.map(esc).join('<br>')}</div>` : '');
+  if (!fails.length) { $('#bFiles').value = ''; $('#bCsv').value = ''; bulk = []; $('#bPreview').innerHTML = ''; $('#bGo').disabled = true; }
+};
+
 loadAccounts();
 
 // file
