@@ -186,3 +186,111 @@ function adsReportText(analysis, response, errors = []) {
     ...(!analysis.ads.length ? ['', 'Tidak ada iklan dengan delivery 7 hari terakhir.'] : []),
   ].join('\n').slice(0, 4000);
 }
+
+// ===== Eksekusi aksi: on/off iklan, naik/turun budget, naik/turun bid/cost cap =====
+// mode 'approve' (default): tiap usulan dikirim ke Telegram dengan tombol "✅ Jalankan" (link webhook bertanda tangan).
+// mode 'auto': aksi langsung dijalankan (tetap dalam batas di bawah), lalu dilaporkan ke Telegram.
+// Mode & batas bisa ditimpa dari pengaturan admin: config.ads = { mode, scaleUp, ... }.
+const ADS_CONTROL = {
+  mode: 'approve',
+  scaleUp: 0.2, // budget +20% untuk iklan pemenang
+  scaleDown: 0.2, // budget −20% untuk fatigue / CPA mulai mahal
+  capUp: 0.1, // bid/cost cap +10% untuk pemenang yang dibatasi cap
+  capDown: 0.1, // cap −10% kalau CPA di atas target
+  minBudget: 50000,
+  maxBudget: 2000000, // batas atas budget harian per adset/campaign
+  actionUrl: 'https://n8n.filodigital.my.id/webhook/aics-ads-action',
+};
+const CAP_STRATEGIES = ['LOWEST_COST_WITH_BID_CAP', 'COST_CAP', 'TARGET_COST'];
+
+function adsControl(settings) {
+  return { ...ADS_CONTROL, ...((settings && settings.ads) || {}) };
+}
+
+// Data budget & cap aktif per akun (budget dalam Rupiah karena offset IDR = 1).
+function adsetRequestQuery() {
+  return {
+    fields: 'id,name,status,daily_budget,bid_amount,bid_strategy,campaign{id,name,daily_budget,bid_strategy}',
+    effective_status: JSON.stringify(['ACTIVE']),
+    limit: 500,
+  };
+}
+
+function proposeActions(analysis, adsets = [], ctl = ADS_CONTROL, rules = ADS_RULES) {
+  const byName = {};
+  adsets.forEach((s) => { if (s && s.id) byName[s.name] = s; });
+  const out = {};
+  const add = (a) => {
+    const prev = out[a.id];
+    if (!prev || a.type === 'pause') out[a.id] = a; // satu perubahan per objek per hari, pause menang
+  };
+  const budgetTarget = (s) => {
+    if (!s) return null;
+    if (num(s.daily_budget)) return { id: s.id, name: 'adset ' + s.name, budget: num(s.daily_budget) };
+    if (s.campaign && num(s.campaign.daily_budget)) return { id: s.campaign.id, name: 'campaign ' + s.campaign.name, budget: num(s.campaign.daily_budget) };
+    return null;
+  };
+  const clamp = (v) => Math.round(Math.min(ctl.maxBudget, Math.max(ctl.minBudget, v)) / 1000) * 1000;
+  const hasCap = (s) => s && num(s.bid_amount) && CAP_STRATEGIES.includes(s.bid_strategy);
+
+  for (const ad of analysis.ads) {
+    const s = byName[ad.adset];
+    const code = ad.action.code;
+    const expensive = ad.results && ad.cpa > rules.targetCpa && code !== 'KILL';
+    if (code === 'KILL') {
+      add({ type: 'pause', id: ad.id, value: 'PAUSED', title: `⏸️ Matikan iklan "${ad.name}"`, why: ad.action.why });
+    } else if (code === 'SCALE') {
+      if (hasCap(s)) {
+        add({ type: 'cap', id: s.id, value: Math.round(num(s.bid_amount) * (1 + ctl.capUp)), title: `⬆️ Naikkan cap adset ${s.name}: ${rp(s.bid_amount)} → ${rp(num(s.bid_amount) * (1 + ctl.capUp))}`, why: ad.action.why });
+      }
+      const t = budgetTarget(s);
+      if (t && t.budget < ctl.maxBudget) add({ type: 'budget', id: t.id, value: clamp(t.budget * (1 + ctl.scaleUp)), title: `⬆️ Naikkan budget ${t.name}: ${rp(t.budget)} → ${rp(clamp(t.budget * (1 + ctl.scaleUp)))}`, why: ad.action.why });
+    } else if (code === 'FATIGUE' || expensive) {
+      const why = ad.action.why || `CPA ${rp(ad.cpa)} > target ${rp(rules.targetCpa)}`;
+      if (expensive && hasCap(s)) {
+        add({ type: 'cap', id: s.id, value: Math.round(num(s.bid_amount) * (1 - ctl.capDown)), title: `⬇️ Turunkan cap adset ${s.name}: ${rp(s.bid_amount)} → ${rp(num(s.bid_amount) * (1 - ctl.capDown))}`, why });
+      } else {
+        const t = budgetTarget(s);
+        if (t && t.budget > ctl.minBudget) add({ type: 'budget', id: t.id, value: clamp(t.budget * (1 - ctl.scaleDown)), title: `⬇️ Turunkan budget ${t.name}: ${rp(t.budget)} → ${rp(clamp(t.budget * (1 - ctl.scaleDown)))}`, why });
+      }
+    }
+  }
+  return Object.values(out);
+}
+
+function actionToken(a, secret) {
+  return sha256([secret, a.type, a.id, a.value, a.day].join('|')).slice(0, 32);
+}
+
+function signActions(actions, secret, now = new Date(), ctl = ADS_CONTROL) {
+  const day = dayKey(now.toISOString());
+  return actions.map((a) => {
+    const s = { ...a, day };
+    const q = `type=${s.type}&id=${s.id}&value=${encodeURIComponent(s.value)}&day=${day}&t=${actionToken(s, secret)}`;
+    return { ...s, url: `${ctl.actionUrl}?${q}` };
+  });
+}
+
+// Validasi klik tombol: tanda tangan cocok & link maksimal 2 hari.
+function verifyAction(q = {}, secret, now = new Date()) {
+  if (!secret) return { ok: false, error: 'Secret belum diset (admin_password / ads_secret di tabel settings)' };
+  const a = { type: q.type, id: String(q.id || '').replace(/\D/g, ''), value: q.value, day: q.day };
+  if (!['pause', 'activate', 'budget', 'cap'].includes(a.type) || !a.id) return { ok: false, error: 'Aksi tidak dikenal' };
+  if (q.t !== actionToken(a, secret)) return { ok: false, error: 'Link tidak valid' };
+  const age = (Date.parse(dayKey(now.toISOString())) - Date.parse(a.day)) / 86400000;
+  if (!(age >= 0 && age <= 1)) return { ok: false, error: 'Link sudah kedaluwarsa, tunggu rekomendasi berikutnya' };
+  return { ok: true, action: a, request: actionRequest(a) };
+}
+
+function actionRequest(a) {
+  if (a.type === 'pause') return { id: a.id, body: { status: 'PAUSED' } };
+  if (a.type === 'activate') return { id: a.id, body: { status: 'ACTIVE' } };
+  if (a.type === 'budget') return { id: a.id, body: { daily_budget: Math.round(num(a.value)) } };
+  return { id: a.id, body: { bid_amount: Math.round(num(a.value)) } };
+}
+
+function actionResultText(a, res) {
+  const ok = res && (res.success === true || res.id);
+  const err = res && res.error ? res.error.error_user_msg || res.error.message : '';
+  return `${ok ? '✅ BERHASIL' : '❌ GAGAL'}: ${a.title || `${a.type} ${a.id} → ${a.value}`}${err ? '\n' + err : ''}`;
+}

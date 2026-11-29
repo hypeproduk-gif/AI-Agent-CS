@@ -984,4 +984,40 @@ test('analisa meta ads: kill, scale, fatigue, closing riil dari ref LP', () => {
   assert.ok(adsAdviceRequest(a).messages[0].content.includes('Ad 1'));
   assert.ok(insightRequests()[0].path.startsWith('act_'));
 });
+test('aksi meta ads: usulan budget/cap/pause, tanda tangan link, eksekusi', () => {
+  const { analyzeAds, proposeActions, signActions, verifyAction, actionRequest } = vm.runInContext('({ analyzeAds, proposeActions, signActions, verifyAction, actionRequest })', ctx);
+  const now = new Date('2026-11-29T01:00:00Z');
+  const row = (ad, adset, spend, imp, clk, freq, extra = {}) => ({ ad_id: ad, ad_name: 'Ad ' + ad, adset_name: adset, campaign_name: 'C', date_start: '2026-11-28', spend: String(spend), impressions: String(imp), inline_link_clicks: String(clk), frequency: String(freq), ...extra });
+  const buy = (n) => ({ actions: [{ action_type: 'purchase', value: String(n) }] });
+  const a = analyzeAds([
+    row('1', 'S1', 120000, 5000, 60, 1), // KILL
+    row('2', 'S2', 50000, 5000, 100, 1, buy(2)), // SCALE, budget adset
+    row('3', 'S3', 50000, 5000, 100, 1, buy(2)), // SCALE, CBO + cap
+    row('4', 'S4', 80000, 5000, 100, 1, buy(1)), // CPA 80rb > target → turunkan cap
+  ], {}, now);
+  const adsets = [
+    { id: '11', name: 'S1', daily_budget: '100000' },
+    { id: '22', name: 'S2', daily_budget: '100000' },
+    { id: '33', name: 'S3', bid_amount: '50000', bid_strategy: 'COST_CAP', campaign: { id: '333', name: 'CBO', daily_budget: '300000' } },
+    { id: '44', name: 'S4', daily_budget: '100000', bid_amount: '70000', bid_strategy: 'LOWEST_COST_WITH_BID_CAP' },
+  ];
+  const acts = proposeActions(a, adsets);
+  const by = Object.fromEntries(acts.map((x) => [x.id, x]));
+  assert.strictEqual(by['1'].type, 'pause');
+  assert.strictEqual(by['22'].value, 120000);
+  assert.strictEqual(by['33'].type, 'cap');
+  assert.strictEqual(by['33'].value, 55000);
+  assert.strictEqual(by['333'].value, 360000);
+  assert.strictEqual(by['44'].type, 'cap');
+  assert.strictEqual(by['44'].value, 63000);
+  const signed = signActions(acts, 'rahasia', now);
+  const q = Object.fromEntries(new URL(signed.find((x) => x.id === '22').url).searchParams);
+  const ok = verifyAction(q, 'rahasia', now);
+  assert.ok(ok.ok);
+  assert.strictEqual(JSON.stringify(ok.request), JSON.stringify({ id: '22', body: { daily_budget: 120000 } }));
+  assert.ok(!verifyAction({ ...q, value: '999999' }, 'rahasia', now).ok);
+  assert.ok(!verifyAction(q, 'rahasia', new Date('2026-12-05T01:00:00Z')).ok);
+  assert.ok(!verifyAction(q, 'salah', now).ok);
+  assert.strictEqual(actionRequest({ type: 'activate', id: '5' }).body.status, 'ACTIVE');
+});
 console.log(`${passed} tes lulus (final)`);

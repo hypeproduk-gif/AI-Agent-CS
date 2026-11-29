@@ -1129,45 +1129,80 @@ const adminOut = path.join(__dirname, 'admin-web-app.workflow.json');
 fs.writeFileSync(adminOut, JSON.stringify(finalize(adminWorkflow), null, 2) + '\n');
 console.log('Wrote', path.relative(process.cwd(), adminOut));
 
-// Workflow: analisa Meta Ads harian 08:00 WIB → Telegram (pakai credential "Meta CAPI", token butuh ads_read).
-const adsLib = [src('recap.js'), src('ads-analysis.js')].join('\n');
+// Workflow: analisa Meta Ads 08:00 & 20:00 WIB → Telegram + usulan aksi (tombol) / aksi otomatis.
+// Token credential "Meta CAPI" butuh izin ads_read + ads_management.
+const adsLib = [src('capi.js'), src('recap.js'), src('settings.js'), src('ads-analysis.js')].join('\n') + `
+const settingRows = $('Ambil Settings').all().map((i) => i.json);
+const CTL = adsControl(loadSettings(settingRows));
+const secretRow = settingRows.find((r) => r && (r.key === 'ads_secret')) || settingRows.find((r) => r && r.key === 'admin_password');
+const SECRET = secretRow ? String(secretRow.value || '').trim() : '';`;
 const adsListCode = adsLib + `
-return insightRequests().map((r) => ({ json: r }));`;
+return insightRequests().map((r) => ({ json: { ...r, adsetQuery: adsetRequestQuery() } }));`;
 const adsAnalyzeCode = adsLib + `
 const rows = (name) => $(name).all().map((i) => i.json).filter((r) => r && Object.keys(r).length);
 const accounts = $('Daftar Akun').all().map((i) => i.json.account);
-const data = []; const errors = [];
-$('Meta Insights').all().forEach((item, i) => {
+const data = []; const adsets = []; const errors = [];
+const collect = (node, target) => $(node).all().forEach((item, i) => {
   const res = item.json || {};
-  if (res.error) errors.push((accounts[i] ? accounts[i].name : 'akun ' + i) + ': ' + (res.error.message || 'error'));
-  (res.data || []).forEach((r) => data.push(r));
+  if (res.error) errors.push(node + ' ' + (accounts[i] ? accounts[i].name : i) + ': ' + (res.error.message || 'error'));
+  (res.data || []).forEach((r) => target.push(r));
 });
+collect('Meta Insights', data);
+collect('Meta Adsets', adsets);
 const analysis = analyzeAds(data, { orders: rows('Ambil Order'), attribution: rows('Ambil Klik LP') });
-return [{ json: { analysis, errors, requestBody: adsAdviceRequest(analysis) } }];`;
+const actions = SECRET || CTL.mode === 'auto' ? signActions(proposeActions(analysis, adsets, CTL), SECRET || 'auto') : [];
+if (!SECRET && CTL.mode !== 'auto') errors.push('Tombol aksi nonaktif: isi admin_password / ads_secret di tabel settings');
+return [{ json: { analysis, actions, mode: CTL.mode, errors, requestBody: adsAdviceRequest(analysis) } }];`;
 const adsTextCode = adsLib + `
 const d = $('Analisa Iklan').first().json;
 const res = $('Saran AI').isExecuted ? $('Saran AI').first().json : null;
-return [{ json: { text: adsReportText(d.analysis, res, d.errors) } }];`;
+const tail = d.actions.length ? '\\n\\n' + (d.mode === 'auto' ? '🤖 Mode AUTO: ' + d.actions.length + ' aksi dijalankan, hasil menyusul.' : '👇 ' + d.actions.length + ' usulan aksi menyusul, tekan ✅ untuk menjalankan.') : '';
+return [{ json: { text: adsReportText(d.analysis, res, d.errors).slice(0, 3800) + tail } }];`;
+const adsSplitCode = `const d = $('Analisa Iklan').first().json;
+return d.actions.map((a) => ({ json: { ...a, auto: d.mode === 'auto', text: a.title + (a.why ? '\\nAlasan: ' + a.why : '') } }));`;
+const adsAutoResultCode = adsLib + `
+const acts = $('Pecah Aksi').all().map((i) => i.json);
+return $('Jalankan Aksi Auto').all().map((item, i) => ({ json: { text: '🤖 ' + actionResultText(acts[i] || {}, item.json) } }));`;
+const graphPost = (name, x, y, idExpr, bodyExpr) => node(name, 'n8n-nodes-base.httpRequest', 4.5, x, {
+  method: 'POST',
+  url: `=https://graph.facebook.com/${META.version}/{{ ${idExpr} }}`,
+  authentication: 'genericCredentialType',
+  genericAuthType: 'httpQueryAuth',
+  sendBody: true,
+  specifyBody: 'json',
+  jsonBody: `={{ JSON.stringify(${bodyExpr}) }}`,
+  options: { response: { response: { neverError: true } }, timeout: 30000 },
+}, { y, onError: 'continueRegularOutput' });
+const graphGet = (name, x, pathExpr, queryExpr) => node(name, 'n8n-nodes-base.httpRequest', 4.5, x, {
+  method: 'GET',
+  url: `=https://graph.facebook.com/${META.version}/{{ ${pathExpr} }}`,
+  authentication: 'genericCredentialType',
+  genericAuthType: 'httpQueryAuth',
+  sendQuery: true,
+  specifyQuery: 'json',
+  jsonQuery: `={{ JSON.stringify(${queryExpr}) }}`,
+  options: { response: { response: { neverError: true } }, timeout: 60000 },
+}, { onError: 'continueRegularOutput', retryOnFail: true, maxTries: 2 });
+const telegramText = (name, x, y, extra = {}) => node(name, 'n8n-nodes-base.telegram', 1.2, x, {
+  chatId: TELEGRAM_CHAT_ID,
+  text: '={{ $json.text }}',
+  ...extra,
+  additionalFields: { appendAttribution: false },
+}, { y, onError: 'continueRegularOutput' });
+
 const adsWorkflow = {
   name: 'AI Agent CS - Analisa Meta Ads',
   nodes: [
-    node('Tiap Pagi 08:00', 'n8n-nodes-base.scheduleTrigger', 1.2, 0, {
-      rule: { interval: [{ field: 'cronExpression', expression: '0 8 * * *' }] },
+    node('Pagi & Malam', 'n8n-nodes-base.scheduleTrigger', 1.2, 0, {
+      rule: { interval: [{ field: 'cronExpression', expression: '0 8,20 * * *' }] },
     }),
     { ...node('Tes Analisa', 'n8n-nodes-base.manualTrigger', 1, 0, {}), position: [0, 200] },
+    { ...getAll('Ambil Settings', 110, SETTINGS_TABLE), onError: 'continueRegularOutput' },
     getAll('Ambil Order', 220, ORDERS_TABLE),
     getAll('Ambil Klik LP', 440, ATTRIBUTION_TABLE),
     node('Daftar Akun', 'n8n-nodes-base.code', 2, 660, { jsCode: adsListCode }),
-    node('Meta Insights', 'n8n-nodes-base.httpRequest', 4.5, 880, {
-      method: 'GET',
-      url: `=https://graph.facebook.com/${META.version}/{{ $json.path }}`,
-      authentication: 'genericCredentialType',
-      genericAuthType: 'httpQueryAuth',
-      sendQuery: true,
-      specifyQuery: 'json',
-      jsonQuery: '={{ JSON.stringify($json.query) }}',
-      options: { response: { response: { neverError: true } }, timeout: 60000 },
-    }, { onError: 'continueRegularOutput', retryOnFail: true, maxTries: 2 }),
+    graphGet('Meta Insights', 880, '$json.path', '$json.query'),
+    graphGet('Meta Adsets', 990, "'act_' + $('Daftar Akun').item.json.account.id + '/adsets'", "$('Daftar Akun').item.json.adsetQuery"),
     node('Analisa Iklan', 'n8n-nodes-base.code', 2, 1100, { jsCode: adsAnalyzeCode }),
     ifNode('Ada Iklan?', 1320, 0, '={{ $json.analysis.ads.length > 0 }}'),
     node('Saran AI', 'n8n-nodes-base.httpRequest', 4.5, 1540, {
@@ -1183,23 +1218,36 @@ const adsWorkflow = {
       options: { response: { response: { neverError: true } }, timeout: 60000 },
     }, { onError: 'continueRegularOutput' }),
     node('Susun Analisa', 'n8n-nodes-base.code', 2, 1760, { jsCode: adsTextCode }),
-    node('Kirim Analisa', 'n8n-nodes-base.telegram', 1.2, 1980, {
-      chatId: TELEGRAM_CHAT_ID,
-      text: '={{ $json.text }}',
-      additionalFields: { appendAttribution: false },
+    telegramText('Kirim Analisa', 1980, 0),
+    node('Pecah Aksi', 'n8n-nodes-base.code', 2, 2200, { jsCode: adsSplitCode }),
+    ifNode('Mode Auto?', 2420, 0, '={{ $json.auto === true }}'),
+    telegramText('Kirim Usulan Aksi', 2640, 150, {
+      replyMarkup: 'inlineKeyboard',
+      inlineKeyboard: { rows: [{ row: { buttons: [{ text: '✅ Jalankan', additionalFields: { url: '={{ $json.url }}' } }] } }] },
     }),
+    graphPost('Jalankan Aksi Auto', 2640, -150, '$json.id', "({ pause: { status: 'PAUSED' }, activate: { status: 'ACTIVE' }, budget: { daily_budget: Math.round(Number($json.value)) }, cap: { bid_amount: Math.round(Number($json.value)) } })[$json.type]"),
+    node('Hasil Aksi Auto', 'n8n-nodes-base.code', 2, 2860, { jsCode: adsAutoResultCode }, { y: -150 }),
+    telegramText('Kirim Hasil Auto', 3080, -150),
   ].map((n, i) => ({ ...n, id: `aics-ads-${i + 1}` })),
   pinData: {},
   connections: {
-    'Tiap Pagi 08:00': link('Ambil Order'),
-    'Tes Analisa': link('Ambil Order'),
+    'Pagi & Malam': link('Ambil Settings'),
+    'Tes Analisa': link('Ambil Settings'),
+    'Ambil Settings': link('Ambil Order'),
     'Ambil Order': link('Ambil Klik LP'),
     'Ambil Klik LP': link('Daftar Akun'),
     'Daftar Akun': link('Meta Insights'),
-    'Meta Insights': link('Analisa Iklan'),
+    'Meta Insights': link('Meta Adsets'),
+    'Meta Adsets': link('Analisa Iklan'),
     'Analisa Iklan': link('Ada Iklan?'),
     'Ada Iklan?': link('Saran AI', 'Susun Analisa'),
     'Saran AI': link('Susun Analisa'),
+    'Susun Analisa': link('Kirim Analisa'),
+    'Kirim Analisa': link('Pecah Aksi'),
+    'Pecah Aksi': link('Mode Auto?'),
+    'Mode Auto?': link('Jalankan Aksi Auto', 'Kirim Usulan Aksi'),
+    'Jalankan Aksi Auto': link('Hasil Aksi Auto'),
+    'Hasil Aksi Auto': link('Kirim Hasil Auto'),
   },
   active: false,
   settings: { executionOrder: 'v1', timezone: 'Asia/Jakarta' },
@@ -1208,3 +1256,49 @@ const adsWorkflow = {
 const adsOut = path.join(__dirname, 'analisa-meta-ads.workflow.json');
 fs.writeFileSync(adsOut, JSON.stringify(finalize(adsWorkflow), null, 2) + '\n');
 console.log('Wrote', path.relative(process.cwd(), adsOut));
+
+// Webhook tombol "✅ Jalankan": cek tanda tangan → POST ke Graph API → balas halaman + notif Telegram.
+const adsVerifyCode = adsLib + `
+const q = $('Klik Aksi').first().json.query || {};
+const v = verifyAction(q, SECRET);
+return [{ json: { ...v, title: v.ok ? (v.action.type + ' ' + v.action.id + ' → ' + v.action.value) : '' } }];`;
+const adsDoneCode = adsLib + `
+const v = $('Cek Link').first().json;
+const text = actionResultText(v.action, $input.first().json);
+const ok = text.startsWith('✅');
+return [{ json: { text: '👆 Dari tombol Telegram\\n' + text, html: '<meta name=viewport content="width=device-width"><h2 style="font-family:sans-serif">' + (ok ? '✅ Aksi berhasil dijalankan' : '❌ Aksi gagal') + '</h2><p style="font-family:sans-serif">' + text.replace(/</g, '&lt;') + '</p>' } }];`;
+const htmlReply = (name, x, y, expr) => node(name, 'n8n-nodes-base.respondToWebhook', 1.1, x, {
+  respondWith: 'text',
+  responseBody: expr,
+  options: { responseHeaders: { entries: [{ name: 'Content-Type', value: 'text/html; charset=utf-8' }] } },
+}, { y });
+const adsActionWorkflow = {
+  name: 'AI Agent CS - Eksekusi Aksi Meta Ads',
+  nodes: [
+    node('Klik Aksi', 'n8n-nodes-base.webhook', 2.1, 0, { httpMethod: 'GET', path: 'aics-ads-action', responseMode: 'responseNode', options: {} }, { webhookId: 'aics-ads-action' }),
+    { ...getAll('Ambil Settings', 220, SETTINGS_TABLE), onError: 'continueRegularOutput' },
+    node('Cek Link', 'n8n-nodes-base.code', 2, 440, { jsCode: adsVerifyCode }),
+    ifNode('Link Valid?', 660, 0, '={{ $json.ok }}'),
+    graphPost('Jalankan Aksi', 880, 0, '$json.request.id', '$json.request.body'),
+    node('Hasil Aksi', 'n8n-nodes-base.code', 2, 1100, { jsCode: adsDoneCode }),
+    htmlReply('Balas Halaman', 1320, 0, '={{ $json.html }}'),
+    telegramText('Notif Hasil', 1540, 0),
+    htmlReply('Balas Ditolak', 880, 200, "={{ '<h2 style=\"font-family:sans-serif\">❌ ' + $json.error + '</h2>' }}"),
+  ].map((n, i) => ({ ...n, id: `aics-adsx-${i + 1}` })),
+  pinData: {},
+  connections: {
+    'Klik Aksi': link('Ambil Settings'),
+    'Ambil Settings': link('Cek Link'),
+    'Cek Link': link('Link Valid?'),
+    'Link Valid?': link('Jalankan Aksi', 'Balas Ditolak'),
+    'Jalankan Aksi': link('Hasil Aksi'),
+    'Hasil Aksi': link('Balas Halaman'),
+    'Balas Halaman': link('Notif Hasil'),
+  },
+  active: false,
+  settings: { executionOrder: 'v1', timezone: 'Asia/Jakarta' },
+  tags: [],
+};
+const adsActionOut = path.join(__dirname, 'eksekusi-aksi-meta-ads.workflow.json');
+fs.writeFileSync(adsActionOut, JSON.stringify(finalize(adsActionWorkflow), null, 2) + '\n');
+console.log('Wrote', path.relative(process.cwd(), adsActionOut));

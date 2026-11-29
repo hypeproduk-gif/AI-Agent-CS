@@ -12,6 +12,8 @@ Bot CS WhatsApp (Wablas → n8n → Claude Haiku 4.5) untuk SalGlow, KarierKit, 
 - `lp/scalev-embed.html` — script siap tempel ke Custom HTML landing page Scalev
 - `n8n/rekap-harian.workflow.json` — rekap harian Telegram 23:55 WIB
 - `n8n/analisa-meta-ads.workflow.json` — analisa Meta Ads 08:00 WIB (logika di `n8n/src/ads-analysis.js`): ambil insight 7 hari per iklan dari semua akun di `AD_ACCOUNTS`, gabung closing riil (ref LP → utm_content), tandai MATIKAN / SCALE / FATIGUE / CREATIVE LEMAH sesuai `ADS_RULES`, rekomendasi AI, kirim Telegram. Token di credential `Meta CAPI` harus punya izin `ads_read`. Agar closing riil cocok per iklan, isi URL parameter iklan `utm_content={{ad.id}}`.
+  Usulan aksi (pause iklan, budget ±20%, bid/cost cap ±10%, batas `minBudget`/`maxBudget` di `ADS_CONTROL`) dikirim per pesan dengan tombol **✅ Jalankan**. Mode otomatis: set `"ads": { "mode": "auto" }` di config pengaturan. Token Meta butuh `ads_read` + `ads_management`.
+- `n8n/eksekusi-aksi-meta-ads.workflow.json` — webhook tombol ✅ (`/webhook/aics-ads-action`): link ditandatangani dengan `admin_password` (atau baris `ads_secret`) di tabel settings, berlaku 2 hari.
 - `n8n/scalev-setup.workflow.json` — jalankan manual sekali untuk melihat ID store & varian Scalev
 - `n8n/src/order-config.js` — konfigurasi Scalev (store, varian, berat, fee COD)
 - `n8n/test/run.js` — tes logika + simulasi workflow penuh dengan HTTP tiruan
