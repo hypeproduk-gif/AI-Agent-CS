@@ -46,6 +46,7 @@ for (const p of posts) if (!p.account && accounts[0]) p.account = accounts[0].id
 const COVERS = path.join(DATA, 'covers');
 fs.mkdirSync(COVERS, { recursive: true });
 const app = express();
+app.set('trust proxy', true); // di belakang Caddy (HTTPS) supaya link cover memakai https://
 
 // cover harus bisa diambil server Meta tanpa login → disajikan publik dengan nama acak
 app.use('/c', express.static(COVERS));
