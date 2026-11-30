@@ -213,9 +213,17 @@ async function tick() {
         try {
           const acc = accounts.find((a) => a.id === p.account);
           if (!acc) throw new Error('akun sudah dihapus');
-          s.postId = plat === 'ig'
-            ? await postIG(acc, { file: p.file, caption: p.caption.ig, cover: p.cover })
-            : await postFB(acc, { file: p.file, caption: p.caption.fb, asReel: p.fbReel });
+          if (plat === 'ig') {
+            try {
+              s.postId = await postIG(acc, { file: p.file, caption: p.caption.ig, cover: p.cover });
+            } catch (e) {
+              if (!p.cover) throw e;
+              // cover sering gagal diambil Meta (mis. port non-standar) → ulangi tanpa cover
+              console.error(`… ${p.id} ig dengan cover gagal (${e.message}), ulang tanpa cover`);
+              s.postId = await postIG(acc, { file: p.file, caption: p.caption.ig });
+              s.note = 'cover dilewati (tidak bisa diambil Meta)';
+            }
+          } else s.postId = await postFB(acc, { file: p.file, caption: p.caption.fb, asReel: p.fbReel });
           s.state = 'done';
           s.doneAt = new Date().toISOString();
           console.log(`✔ ${p.id} ${plat} ${s.postId}`);
