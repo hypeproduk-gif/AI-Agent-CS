@@ -120,7 +120,7 @@
 
     <label for="bCsv">2. File caption (CSV) <span class="meta">— opsional, <a href="#" id="bTpl">download contoh</a></span></label>
     <input type="file" id="bCsv" accept=".csv,text/csv">
-    <div class="meta">Kolom: <code>file</code>, <code>caption_ig</code>, <code>caption_fb</code>, <code>caption_shopee</code> (opsional), <code>jadwal</code> (YYYY-MM-DD HH:MM, opsional). Bisa dibuat di Excel/Google Sheets → simpan sebagai CSV.</div>
+    <div class="meta">Kolom: <code>file</code>, <code>caption_ig</code>, <code>caption_shopee</code>, <code>caption_fb</code>, <code>jadwal</code> (selain file, semua opsional) (YYYY-MM-DD HH:MM, opsional). Bisa dibuat di Excel/Google Sheets → simpan sebagai CSV.</div>
 
     <label>3. Jadwal otomatis <span class="meta">(dipakai kalau kolom jadwal kosong)</span></label>
     <div class="row" style="flex-wrap:nowrap">
@@ -266,7 +266,7 @@ $('#bulkBtn').onclick = () => {
 };
 $('#bTpl').onclick = (e) => {
   e.preventDefault();
-  const csv = '﻿file,caption_ig,caption_fb,jadwal\nproduk1.mp4,"Hook IG baris 1\n\n#hashtag1 #hashtag2","Caption FB + link https://s.shopee.co.id/xxx",2026-12-01 07:00\nproduk2.mp4,"Caption IG video 2","",\n';
+  const csv = '\uFEFFfile,caption_ig,caption_shopee,caption_fb,jadwal\nproduk1.mp4,"Hook IG baris 1\n\n#hashtag1 #hashtag2","Caption Shopee singkat #a #b #c","Caption FB + link https://s.shopee.co.id/xxx",2026-12-01 12:00\nproduk2.mp4,"Caption IG video 2","","",\n';
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'contoh-caption.csv'; a.click();
 };
 function sendOne(b) {
@@ -455,6 +455,7 @@ async function load() {
         ${Object.entries(p.status).filter(([, s]) => s.note).map(([k, s]) => `<div class="meta">${k.toUpperCase()}: ${esc(s.note)}</div>`).join('')}
         ${Object.entries(p.status).filter(([, s]) => s.error).map(([k, s]) => `<div class="err">${k.toUpperCase()}: ${esc(s.error)}</div>`).join('')}
         ${p.status.ig ? `<div class="cap"><b>IG:</b> ${esc(p.caption.ig)}</div>` : ''}
+        ${p.shopee ? `<div class="cap"><b>Shopee:</b> ${esc(shopeeCap(p))}</div>` : ''}
         ${p.status.fb ? `<div class="cap"><b>FB:</b> ${esc(p.caption.fb)}</div>` : ''}
         <div class="actions">
           ${!p.shopee ? `<button class="ghost" onclick="sDone('${p.id}', false)">+ Shopee</button>` : ''}
