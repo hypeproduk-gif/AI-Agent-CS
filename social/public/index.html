@@ -378,6 +378,7 @@ async function load() {
         ${p.status.ig ? `<div class="cap"><b>IG:</b> ${esc(p.caption.ig)}</div>` : ''}
         ${p.status.fb ? `<div class="cap"><b>FB:</b> ${esc(p.caption.fb)}</div>` : ''}
         <div class="actions">
+          ${p.cover ? `<a class="ghost btn" href="${esc(p.cover.replace(/^https?:\/\/[^/]+(?=\/c\/)/, ''))}" download>⬇ Cover</a>` : ''}
           ${p.status.ig?.state === 'manual' ? `<button class="ghost" id="sh-${p.id}" onclick="shareIG('${p.id}')">${shared[p.id] ? '📲 Buka di Instagram' : '📲 Siapkan untuk IG (HP)'}</button><button class="ghost" onclick="copyCap('${p.id}')">Salin caption IG</button><a class="ghost btn" href="${p.video}" download="${esc(p.name)}">⬇ Download</a><button class="ghost" onclick="act('${p.id}','manual-done')">✔ Sudah diposting di IG</button>` : ''}
           ${states(p).includes('pending') ? `<button class="ghost" onclick="act('${p.id}','now')">Posting sekarang</button>` : ''}
           ${states(p).includes('error') ? `<button class="ghost" onclick="act('${p.id}','retry')">Coba lagi</button>` : ''}
