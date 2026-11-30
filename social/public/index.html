@@ -380,6 +380,7 @@ function showFile() {
   drop.innerHTML = `${esc(f.name)} · ${(f.size / 1048576).toFixed(1)} MB<br><video src="${URL.createObjectURL(f)}" controls muted></video>`;
   drop.appendChild(file);
 }
+$('#igm').onchange = (e) => { if (e.target.checked && !document.querySelector('[name=ig]').disabled) document.querySelector('[name=ig]').checked = true; };
 $('#cig').oninput = (e) => ($('#nig').textContent = `${e.target.value.length} / 2200`);
 
 // submit
@@ -454,9 +455,9 @@ async function load() {
         <div>${Object.entries(p.status).map(([k, s]) => `<span class="badge ${s.state}">${k.toUpperCase()} ${LABEL[s.state]}</span>`).join('')}${p.shopee ? `<span class="badge ${p.shopee.done ? 'done' : 'manual'}">SHOPEE ${p.shopee.done ? 'sudah' : 'belum'}</span>` : ''}</div>
         ${Object.entries(p.status).filter(([, s]) => s.note).map(([k, s]) => `<div class="meta">${k.toUpperCase()}: ${esc(s.note)}</div>`).join('')}
         ${Object.entries(p.status).filter(([, s]) => s.error).map(([k, s]) => `<div class="err">${k.toUpperCase()}: ${esc(s.error)}</div>`).join('')}
-        ${p.status.ig ? `<div class="cap"><b>IG:</b> ${esc(p.caption.ig)}</div>` : ''}
+        ${p.status.ig ? `<div class="cap"><b>IG:</b> ${esc(p.caption.ig.trim()) || '<span class="error">(caption IG kosong)</span>'}</div>` : ''}
         ${p.shopee ? `<div class="cap"><b>Shopee:</b> ${esc(shopeeCap(p))}</div>` : ''}
-        ${p.status.fb ? `<div class="cap"><b>FB:</b> ${esc(p.caption.fb)}</div>` : ''}
+        ${p.status.fb ? `<div class="cap"><b>FB:</b> ${esc(p.caption.fb.trim()) || '<span class="error">(caption FB kosong)</span>'}</div>` : ''}
         <div class="actions">
           ${!p.shopee ? `<button class="ghost" onclick="sDone('${p.id}', false)">+ Shopee</button>` : ''}
           ${p.cover ? `<a class="ghost btn" href="${esc(p.cover.replace(/^https?:\/\/[^/]+(?=\/c\/)/, ''))}" download>⬇ Cover</a>` : ''}

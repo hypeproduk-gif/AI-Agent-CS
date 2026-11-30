@@ -136,7 +136,7 @@ app.post('/api/posts', upload.fields([{ name: 'video', maxCount: 1 }, { name: 'c
   const b = req.body;
   const acc = accounts.find((a) => a.id === b.account);
   if (!acc) return res.status(400).json({ error: 'Pilih akun dulu' });
-  const targets = [b.ig === 'on' && acc.ig_id && 'ig', b.fb === 'on' && 'fb'].filter(Boolean);
+  const targets = [(b.ig === 'on' || b.ig_manual === 'on') && acc.ig_id && 'ig', b.fb === 'on' && 'fb'].filter(Boolean);
   const shopee = b.shopee === 'on';
   if (!targets.length && !shopee) return res.status(400).json({ error: 'Pilih minimal IG, FB, atau Shopee' });
   const at = b.at ? new Date(`${b.at}:00+07:00`) : new Date();
