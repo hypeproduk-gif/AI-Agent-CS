@@ -55,7 +55,7 @@
 <body>
 <header>
   <h1>Autopost IG + FB</h1>
-  <div class="row" style="gap:8px"><button class="ghost" id="bulkBtn">Upload massal</button><button class="ghost" id="accBtn">Kelola akun</button></div>
+  <div class="row" style="gap:8px"><button class="ghost" id="shopeeBtn">🛍 Shopee</button><button class="ghost" id="bulkBtn">Upload massal</button><button class="ghost" id="accBtn">Kelola akun</button></div>
 </header>
 <main>
   <form class="card" id="form">
@@ -71,11 +71,15 @@
       <label><input type="checkbox" name="ig" checked> Instagram Reels</label>
       <label><input type="checkbox" name="fb" checked> Facebook</label>
     </div>
+    <label style="font-weight:500;display:flex;gap:6px;align-items:center"><input type="checkbox" name="shopee" id="shp"> Shopee Video (upload manual dari menu 🛍 Shopee)</label>
     <label style="font-weight:500;display:flex;gap:6px;align-items:center"><input type="checkbox" name="ig_manual" id="igm"> IG manual (saya upload sendiri dari HP untuk pasang keranjang)</label>
 
     <label for="cig">Caption Instagram</label>
     <textarea name="caption_ig" id="cig" maxlength="2200" placeholder="Hook di baris pertama…&#10;&#10;#hashtag"></textarea>
     <div class="count" id="nig">0 / 2200</div>
+
+    <label for="cshp">Caption Shopee <span class="meta">(singkat + 3 hashtag; kosong = otomatis dari caption IG)</span></label>
+    <textarea name="caption_shopee" id="cshp" style="min-height:60px" maxlength="150"></textarea>
 
     <label for="cfb">Caption Facebook <span class="meta">(kosong = sama dengan IG)</span></label>
     <textarea name="caption_fb" id="cfb" placeholder="Boleh lebih panjang + link order"></textarea>
@@ -107,6 +111,7 @@
       <label><input type="checkbox" id="bIg" checked> Instagram Reels</label>
       <label><input type="checkbox" id="bFb" checked> Facebook</label>
       <label><input type="checkbox" id="bIgm"> IG manual</label>
+      <label><input type="checkbox" id="bShp"> Shopee</label>
     </div>
 
     <label for="bFiles">1. Pilih semua video + thumbnail sekaligus</label>
@@ -115,7 +120,7 @@
 
     <label for="bCsv">2. File caption (CSV) <span class="meta">— opsional, <a href="#" id="bTpl">download contoh</a></span></label>
     <input type="file" id="bCsv" accept=".csv,text/csv">
-    <div class="meta">Kolom: <code>file</code>, <code>caption_ig</code>, <code>caption_fb</code>, <code>jadwal</code> (YYYY-MM-DD HH:MM, opsional). Bisa dibuat di Excel/Google Sheets → simpan sebagai CSV.</div>
+    <div class="meta">Kolom: <code>file</code>, <code>caption_ig</code>, <code>caption_fb</code>, <code>caption_shopee</code> (opsional), <code>jadwal</code> (YYYY-MM-DD HH:MM, opsional). Bisa dibuat di Excel/Google Sheets → simpan sebagai CSV.</div>
 
     <label>3. Jadwal otomatis <span class="meta">(dipakai kalau kolom jadwal kosong)</span></label>
     <div class="row" style="flex-wrap:nowrap">
@@ -138,6 +143,15 @@
       <button type="button" id="addAcc">Tambah</button>
     </div>
     <div class="msg" id="accMsg"></div>
+  </section>
+
+  <section class="card" id="shopeePanel" style="display:none">
+    <h2>🛍 Shopee Video <span class="meta">— upload manual dari aplikasi Shopee</span></h2>
+    <div class="tabs" id="sTabs">
+      <button data-f="todo" class="act">Belum</button>
+      <button data-f="done">Sudah</button>
+    </div>
+    <div id="sList"></div>
   </section>
 
   <section class="card">
@@ -234,7 +248,7 @@ async function buildBulk() {
       const d = new Date(start + 'T00:00:00+07:00'); d.setUTCDate(d.getUTCDate() + Math.floor(slot / times.length));
       at = new Date(d.getTime() + 7 * 3600e3).toISOString().slice(0, 10) + 'T' + times[slot % times.length]; slot++;
     }
-    return { video: v, cover: imgs[base(v.name)], ig: r.caption_ig || '', fb: r.caption_fb || '', at, inCsv: !!byName[base(v.name)] };
+    return { video: v, cover: imgs[base(v.name)], ig: r.caption_ig || '', fb: r.caption_fb || '', shp: r.caption_shopee || '', at, inCsv: !!byName[base(v.name)] };
   });
   $('#bPreview').innerHTML = bulk.length ? `<div class="meta">${bulk.length} video${rows.length ? ` · ${bulk.filter((b) => b.inCsv).length} cocok dengan CSV` : ''}</div>` + bulk.map((b, i) => `
     <div class="post" style="grid-template-columns:1fr;padding:8px 0">
@@ -262,6 +276,8 @@ function sendOne(b) {
     if ($('#bIg').checked) fd.append('ig', 'on');
     if ($('#bFb').checked) fd.append('fb', 'on');
     if ($('#bIgm').checked) fd.append('ig_manual', 'on');
+    if ($('#bShp').checked) fd.append('shopee', 'on');
+    fd.append('caption_shopee', b.shp);
     fd.append('caption_ig', b.ig); fd.append('caption_fb', b.fb || b.ig); fd.append('fb_type', 'reel');
     if (b.at) fd.append('at', b.at);
     fd.append('video', b.video);
@@ -286,6 +302,55 @@ $('#bGo').onclick = async () => {
   $('#bMsg').innerHTML = `✔ ${okN} terjadwal.` + (fails.length ? `<div class="err">${fails.map(esc).join('<br>')}</div>` : '');
   if (!fails.length) { $('#bFiles').value = ''; $('#bCsv').value = ''; bulk = []; $('#bPreview').innerHTML = ''; $('#bGo').disabled = true; }
 };
+
+// ---------- Shopee ----------
+let sFilter = 'todo';
+function shopeeCap(p) {
+  if (p.caption.shopee) return p.caption.shopee;
+  const src = p.caption.ig || p.caption.fb || '';
+  const tags = (src.match(/#[\p{L}\p{N}_]+/gu) || []).slice(0, 3);
+  let text = src.replace(/#[\p{L}\p{N}_]+/gu, '').replace(/\s+/g, ' ').trim();
+  const room = Math.min(110, 150 - tags.join(' ').length - 2);
+  // ambil kalimat utuh sebanyak yang muat
+  const sent = text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [];
+  let out = '';
+  for (const x of sent) { const n = (out + ' ' + x.trim()).trim(); if (n.length > room) break; out = n; }
+  if (out) text = out;
+  if (text.length > room) text = text.slice(0, room - 1).replace(/\s+\S*$/, '') + '…';
+  return (text + '\n' + tags.join(' ')).trim();
+}
+function coverHref(p) { return p.cover ? p.cover.replace(/^https?:\/\/[^/]+(?=\/c\/)/, '') : ''; }
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); if (!ok) prompt('Salin teks ini:', t); return ok; }
+}
+async function sCopy(id, btn) { const p = lastPosts.find((x) => x.id === id); if (await copyText(shopeeCap(p))) { btn.textContent = '✔ Tersalin'; setTimeout(() => (btn.textContent = 'Salin caption'), 1500); } }
+async function sDone(id, done) { await fetch(`/api/posts/${id}/shopee`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ done }) }); load(); }
+function renderShopee() {
+  const items = lastPosts.filter((p) => p.shopee && p.video && (sFilter === 'done' ? p.shopee.done : !p.shopee.done));
+  $('#sList').innerHTML = items.length ? items.map((p) => `
+    <div class="post">
+      <video src="${p.video}" ${p.cover ? `poster="${esc(coverHref(p))}"` : ''} muted preload="metadata" controls playsinline></video>
+      <div>
+        <div class="meta"><b>${esc(p.accountName)}</b> · ${esc(p.name)}</div>
+        <div class="cap" style="max-height:none;background:var(--bg);padding:8px;border-radius:8px">${esc(shopeeCap(p))}</div>
+        <div class="meta">${shopeeCap(p).length}/150 karakter</div>
+        <div class="actions">
+          <a class="ghost btn" href="${p.video}" download="${esc(p.name)}">⬇ Video</a>
+          ${p.cover ? `<a class="ghost btn" href="${esc(coverHref(p))}" download>⬇ Cover</a>` : ''}
+          <button class="ghost" onclick="sCopy('${p.id}', this)">Salin caption</button>
+          ${p.shopee.done ? `<button class="ghost" onclick="sDone('${p.id}', false)">↩ Belum</button>` : `<button class="ghost" onclick="sDone('${p.id}', true)">✔ Sudah di Shopee</button>`}
+        </div>
+      </div>
+    </div>`).join('') : `<div class="empty">${sFilter === 'done' ? 'Belum ada yang ditandai.' : 'Tidak ada video Shopee yang menunggu. Centang "Shopee Video" saat membuat posting.'}</div>`;
+}
+$('#sTabs').onclick = (e) => {
+  if (!e.target.dataset.f) return;
+  sFilter = e.target.dataset.f;
+  [...$('#sTabs').children].forEach((b) => b.classList.toggle('act', b === e.target));
+  renderShopee();
+};
+$('#shopeeBtn').onclick = () => { const p = $('#shopeePanel'); p.style.display = p.style.display ? '' : 'none'; if (!p.style.display) { renderShopee(); p.scrollIntoView({ behavior: 'smooth' }); } };
 
 loadAccounts();
 
@@ -365,6 +430,7 @@ async function copyCap(id) {
 }
 async function load() {
   const posts = lastPosts = await (await fetch('/api/posts')).json();
+  if (typeof renderShopee === 'function' && $('#shopeePanel').style.display !== 'none') renderShopee();
   const states = (p) => Object.values(p.status).map((s) => s.state);
   const shown = posts.filter((p) => filter === 'all' || states(p).includes(filter) || (filter === 'pending' && (states(p).includes('posting') || states(p).includes('manual'))));
   $('#list').innerHTML = shown.length ? shown.map((p) => `
@@ -372,12 +438,13 @@ async function load() {
       ${p.video ? `<video src="${p.video}" ${p.cover ? `poster="${esc(p.cover)}"` : ""} muted preload="metadata"></video>` : '<div></div>'}
       <div>
         <div class="meta">${fmt(p.at)} · <b>${esc(p.accountName)}</b> · ${esc(p.name)}</div>
-        <div>${Object.entries(p.status).map(([k, s]) => `<span class="badge ${s.state}">${k.toUpperCase()} ${LABEL[s.state]}</span>`).join('')}</div>
+        <div>${Object.entries(p.status).map(([k, s]) => `<span class="badge ${s.state}">${k.toUpperCase()} ${LABEL[s.state]}</span>`).join('')}${p.shopee ? `<span class="badge ${p.shopee.done ? 'done' : 'manual'}">SHOPEE ${p.shopee.done ? 'sudah' : 'belum'}</span>` : ''}</div>
         ${Object.entries(p.status).filter(([, s]) => s.note).map(([k, s]) => `<div class="meta">${k.toUpperCase()}: ${esc(s.note)}</div>`).join('')}
         ${Object.entries(p.status).filter(([, s]) => s.error).map(([k, s]) => `<div class="err">${k.toUpperCase()}: ${esc(s.error)}</div>`).join('')}
         ${p.status.ig ? `<div class="cap"><b>IG:</b> ${esc(p.caption.ig)}</div>` : ''}
         ${p.status.fb ? `<div class="cap"><b>FB:</b> ${esc(p.caption.fb)}</div>` : ''}
         <div class="actions">
+          ${!p.shopee ? `<button class="ghost" onclick="sDone('${p.id}', false)">+ Shopee</button>` : ''}
           ${p.cover ? `<a class="ghost btn" href="${esc(p.cover.replace(/^https?:\/\/[^/]+(?=\/c\/)/, ''))}" download>⬇ Cover</a>` : ''}
           ${p.status.ig?.state === 'manual' ? `<button class="ghost" id="sh-${p.id}" onclick="shareIG('${p.id}')">${shared[p.id] ? '📲 Buka di Instagram' : '📲 Siapkan untuk IG (HP)'}</button><button class="ghost" onclick="copyCap('${p.id}')">Salin caption IG</button><a class="ghost btn" href="${p.video}" download="${esc(p.name)}">⬇ Download</a><button class="ghost" onclick="act('${p.id}','manual-done')">✔ Sudah diposting di IG</button>` : ''}
           ${states(p).includes('pending') ? `<button class="ghost" onclick="act('${p.id}','now')">Posting sekarang</button>` : ''}

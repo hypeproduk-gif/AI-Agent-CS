@@ -29,6 +29,11 @@ Tombol **Upload massal**: pilih banyak video + thumbnail sekaligus (thumbnail di
 opsional file CSV caption (kolom `file`, `caption_ig`, `caption_fb`, `jadwal`), lalu jadwal otomatis
 mulai tanggal X di jam-jam tertentu (mis. `07:00, 12:00, 19:00`). Ada pratinjau sebelum **Jadwalkan semua**.
 
+### Shopee Video (manual)
+Centang **Shopee Video** saat membuat posting (atau di Upload massal, atau tombol **+ Shopee** di posting yang sudah ada).
+Menu **🛍 Shopee** berisi video + cover + caption singkat (maks 150 karakter, 3 hashtag; otomatis dari caption IG kalau
+kolom Caption Shopee / `caption_shopee` kosong), tombol **⬇ Video**, **⬇ Cover**, **Salin caption**, **✔ Sudah di Shopee**.
+
 ### Banyak akun
 Klik **Kelola akun** → tempel **Page access token** (Graph API Explorer → `me/accounts` → `access_token` milik Page yang diinginkan) → **Tambah**.
 Nama Page dan IG yang tertaut terdeteksi otomatis. Pilih akun di dropdown **Akun** saat membuat posting.
