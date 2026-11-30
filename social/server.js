@@ -198,6 +198,17 @@ app.post('/api/posts/:id/manual-done', (req, res) => {
   res.json(view(p));
 });
 
+// pasang / ganti cover di posting yang sudah ada
+app.post('/api/posts/:id/cover', upload.single('cover_file'), (req, res) => {
+  const p = posts.find((x) => x.id === req.params.id);
+  if (!p || !req.file) { if (req.file) fs.rm(req.file.path, () => {}); return res.status(400).json({ error: 'Pilih file JPG/PNG' }); }
+  if (p.coverFile) fs.rm(p.coverFile, { force: true }, () => {});
+  p.coverFile = req.file.path;
+  p.cover = `${PUBLIC_BASE || `${req.protocol}://${req.get('host')}`}/c/${path.basename(req.file.path)}`;
+  save(posts);
+  res.json(view(p));
+});
+
 app.post('/api/posts/:id/shopee', (req, res) => {
   const p = posts.find((x) => x.id === req.params.id);
   if (!p) return res.status(404).end();

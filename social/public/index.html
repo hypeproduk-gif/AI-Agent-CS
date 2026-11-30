@@ -90,7 +90,7 @@
       <option value="video">Video biasa</option>
     </select>
 
-    <label for="coverf">Cover IG <span class="meta">(opsional, JPG/PNG — upload file atau tempel link Dropbox/Drive)</span></label>
+    <label for="coverf">Cover / thumbnail <span class="meta">(IG + Shopee; opsional, JPG/PNG — upload file atau tempel link Dropbox/Drive)</span></label>
     <input type="file" name="cover_file" id="coverf" accept="image/jpeg,image/png">
     <input type="text" name="cover" id="cover" placeholder="atau link: https://www.dropbox.com/…" style="margin-top:6px">
 
@@ -319,6 +319,17 @@ function shopeeCap(p) {
   if (text.length > room) text = text.slice(0, room - 1).replace(/\s+\S*$/, '') + '…';
   return (text + '\n' + tags.join(' ')).trim();
 }
+function pickCover(id) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/jpeg,image/png';
+  inp.onchange = async () => {
+    if (!inp.files[0]) return;
+    const fd = new FormData(); fd.append('cover_file', inp.files[0]);
+    const r = await fetch(`/api/posts/${id}/cover`, { method: 'POST', body: fd });
+    if (!r.ok) alert((await r.json().catch(() => ({}))).error || 'Gagal upload cover');
+    load();
+  };
+  inp.click();
+}
 function coverHref(p) { return p.cover ? p.cover.replace(/^https?:\/\/[^/]+(?=\/c\/)/, '') : ''; }
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); return true; }
@@ -339,6 +350,7 @@ function renderShopee() {
           <button class="ghost" id="ssh-${p.id}" onclick="shareIG('${p.id}', 'shopee')">${shared[p.id] ? '📲 Bagikan ke Shopee' : '📲 Siapkan share (HP)'}</button>
           <a class="ghost btn" href="${p.video}" download="${esc(p.name)}">⬇ Video</a>
           ${p.cover ? `<a class="ghost btn" href="${esc(coverHref(p))}" download>⬇ Cover</a>` : ''}
+          <button class="ghost" onclick="pickCover('${p.id}')">${p.cover ? '🖼 Ganti cover' : '🖼 Upload cover'}</button>
           <button class="ghost" onclick="sCopy('${p.id}', this)">Salin caption</button>
           ${p.shopee.done ? `<button class="ghost" onclick="sDone('${p.id}', false)">↩ Belum</button>` : `<button class="ghost" onclick="sDone('${p.id}', true)">✔ Sudah di Shopee</button>`}
         </div>
