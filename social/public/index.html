@@ -436,7 +436,7 @@ async function load() {
   const shown = posts.filter((p) => filter === 'all' || states(p).includes(filter) || (filter === 'pending' && (states(p).includes('posting') || states(p).includes('manual'))));
   $('#list').innerHTML = shown.length ? shown.map((p) => `
     <div class="post">
-      ${p.video ? `<video src="${p.video}" ${p.cover ? `poster="${esc(p.cover)}"` : ""} muted preload="metadata"></video>` : '<div></div>'}
+      ${p.video ? `<video src="${p.video}" ${p.cover ? `poster="${esc(coverHref(p))}"` : ""} muted preload="metadata"></video>` : '<div></div>'}
       <div>
         <div class="meta">${fmt(p.at)} · <b>${esc(p.accountName)}</b> · ${esc(p.name)}</div>
         <div>${Object.entries(p.status).map(([k, s]) => `<span class="badge ${s.state}">${k.toUpperCase()} ${LABEL[s.state]}</span>`).join('')}${p.shopee ? `<span class="badge ${p.shopee.done ? 'done' : 'manual'}">SHOPEE ${p.shopee.done ? 'sudah' : 'belum'}</span>` : ''}</div>
