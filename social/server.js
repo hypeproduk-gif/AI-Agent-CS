@@ -223,10 +223,12 @@ async function tick() {
           if (!acc) throw new Error('akun sudah dihapus');
           if (plat === 'ig') {
             // urutan percobaan: upload langsung + cover → upload langsung tanpa cover → link video tanpa cover
+            const link = PUBLIC_BASE && `${PUBLIC_BASE}/v/${(p.publicKey ||= crypto.randomUUID())}.mp4`;
             const tries = [
               p.cover && ['upload + cover', { cover: p.cover }],
+              link && p.cover && ['link video + cover', { videoUrl: link, cover: p.cover }],
+              link && ['link video', { videoUrl: link }],
               ['upload tanpa cover', {}],
-              PUBLIC_BASE && ['link video', { videoUrl: `${PUBLIC_BASE}/v/${(p.publicKey ||= crypto.randomUUID())}.mp4` }],
             ].filter(Boolean);
             const errs = [];
             for (const [label, opt] of tries) {
