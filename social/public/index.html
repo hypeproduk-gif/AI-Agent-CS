@@ -336,6 +336,7 @@ function renderShopee() {
         <div class="cap" style="max-height:none;background:var(--bg);padding:8px;border-radius:8px">${esc(shopeeCap(p))}</div>
         <div class="meta">${shopeeCap(p).length}/150 karakter</div>
         <div class="actions">
+          <button class="ghost" id="ssh-${p.id}" onclick="shareIG('${p.id}', 'shopee')">${shared[p.id] ? '📲 Bagikan ke Shopee' : '📲 Siapkan share (HP)'}</button>
           <a class="ghost btn" href="${p.video}" download="${esc(p.name)}">⬇ Video</a>
           ${p.cover ? `<a class="ghost btn" href="${esc(coverHref(p))}" download>⬇ Cover</a>` : ''}
           <button class="ghost" onclick="sCopy('${p.id}', this)">Salin caption</button>
@@ -407,20 +408,20 @@ async function act(id, what) {
 let lastPosts = [];
 // Bagikan video langsung ke aplikasi IG (HP). Tahap 1: unduh video ke memori. Tahap 2: salin caption + buka menu share.
 const shared = {};
-async function shareIG(id) {
-  const p = lastPosts.find((x) => x.id === id), btn = document.getElementById('sh-' + id);
+async function shareIG(id, kind = 'ig') {
+  const p = lastPosts.find((x) => x.id === id), btn = document.getElementById((kind === 'shopee' ? 'ssh-' : 'sh-') + id);
   if (!shared[id]) {
     btn.textContent = 'Menyiapkan video…'; btn.disabled = true;
     try {
       const blob = await (await fetch(p.video)).blob();
       const f = new File([blob], p.name.replace(/\.[^.]+$/, '') + '.mp4', { type: blob.type || 'video/mp4' });
-      if (!navigator.canShare?.({ files: [f] })) { btn.textContent = 'HP/browser ini tidak mendukung — pakai Download'; return; }
-      shared[id] = f; btn.textContent = '📲 Buka di Instagram';
+      if (!navigator.canShare?.({ files: [f] })) { btn.textContent = location.protocol === 'https:' ? 'HP ini tidak mendukung — pakai Download' : 'Perlu HTTPS — pakai Download'; return; }
+      shared[id] = f; btn.textContent = kind === 'shopee' ? '📲 Bagikan ke Shopee' : '📲 Buka di Instagram';
     } catch (e) { btn.textContent = 'Gagal: ' + e.message; }
     finally { btn.disabled = false; }
     return;
   }
-  try { await navigator.clipboard.writeText(p.caption.ig); } catch {}
+  await copyText(kind === 'shopee' ? shopeeCap(p) : p.caption.ig);
   try { await navigator.share({ files: [shared[id]] }); } catch (e) { if (e.name !== 'AbortError') alert(e.message); }
 }
 async function copyCap(id) {
