@@ -14,6 +14,8 @@ const multer = require('multer');
 const { postIG, postFB, igQuota, resolveAccount } = require('./lib');
 
 const PORT = Number(process.env.PORT || 8091);
+// alamat publik dashboard (untuk link video/cover yang diambil Meta), mis. http://103.55.38.134:8091
+const PUBLIC_BASE = (process.env.PUBLIC_URL || '').replace(/\/$/, '');
 const DATA = path.join(__dirname, 'data');
 const UPLOADS = path.join(DATA, 'uploads');
 const DB = path.join(DATA, 'posts.json');
@@ -50,6 +52,12 @@ app.set('trust proxy', true); // di belakang Caddy (HTTPS) supaya link cover mem
 
 // cover harus bisa diambil server Meta tanpa login → disajikan publik dengan nama acak
 app.use('/c', express.static(COVERS));
+// video publik dengan kunci acak, hanya dipakai sebagai cadangan video_url untuk IG
+app.get('/v/:key.mp4', (req, res) => {
+  const p = posts.find((x) => x.publicKey && x.publicKey === req.params.key);
+  if (!p?.file) return res.status(404).end();
+  res.sendFile(p.file);
+});
 // ikon & manifest tanpa login (diambil HP saat membuat shortcut)
 for (const f of ['manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'])
   app.get('/' + f, (_, res) => res.sendFile(path.join(__dirname, 'public', f)));
@@ -214,15 +222,24 @@ async function tick() {
           const acc = accounts.find((a) => a.id === p.account);
           if (!acc) throw new Error('akun sudah dihapus');
           if (plat === 'ig') {
-            try {
-              s.postId = await postIG(acc, { file: p.file, caption: p.caption.ig, cover: p.cover });
-            } catch (e) {
-              if (!p.cover) throw e;
-              // cover sering gagal diambil Meta (mis. port non-standar) → ulangi tanpa cover
-              console.error(`… ${p.id} ig dengan cover gagal (${e.message}), ulang tanpa cover`);
-              s.postId = await postIG(acc, { file: p.file, caption: p.caption.ig });
-              s.note = 'cover dilewati (tidak bisa diambil Meta)';
+            // urutan percobaan: upload langsung + cover → upload langsung tanpa cover → link video tanpa cover
+            const tries = [
+              p.cover && ['upload + cover', { cover: p.cover }],
+              ['upload tanpa cover', {}],
+              PUBLIC_BASE && ['link video', { videoUrl: `${PUBLIC_BASE}/v/${(p.publicKey ||= crypto.randomUUID())}.mp4` }],
+            ].filter(Boolean);
+            const errs = [];
+            for (const [label, opt] of tries) {
+              try {
+                s.postId = await postIG(acc, { file: p.file, caption: p.caption.ig, ...opt });
+                if (errs.length) s.note = `berhasil lewat "${label}"` + (opt.cover ? '' : p.cover ? ', cover dilewati' : '');
+                break;
+              } catch (e) {
+                errs.push(`${label}: ${e.message}`);
+                console.error(`… ${p.id} ig gagal (${label}): ${e.message}`);
+              }
             }
+            if (!s.postId || errs.length === tries.length) { s.postId = undefined; throw new Error(errs.join(' | ')); }
           } else s.postId = await postFB(acc, { file: p.file, caption: p.caption.fb, asReel: p.fbReel });
           s.state = 'done';
           s.doneAt = new Date().toISOString();

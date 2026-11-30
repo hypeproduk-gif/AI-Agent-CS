@@ -30,14 +30,17 @@ async function igQuota(acc) {
   return d ? { used: d.quota_usage, total: d.config.quota_total } : null;
 }
 
-async function postIG(acc, { file, caption, cover }) {
+async function postIG(acc, { file, caption, cover, videoUrl }) {
   const IG = acc.ig_id, T = acc.token;
   const q = await igQuota(acc);
   if (q && q.used >= q.total) throw new Error(`kuota IG 24 jam habis (${q.used}/${q.total})`);
-  const ct = await graph(T, 'POST', `${IG}/media`, {
-    media_type: 'REELS', upload_type: 'resumable', caption, share_to_feed: 'true', ...(cover ? { cover_url: cover } : {}),
-  });
-  await rupload(T, ct.uri || `https://rupload.facebook.com/ig-api-upload/${V()}/${ct.id}`, file);
+  const base = { media_type: 'REELS', caption, share_to_feed: 'true', ...(cover ? { cover_url: cover } : {}) };
+  let ct;
+  if (videoUrl) ct = await graph(T, 'POST', `${IG}/media`, { ...base, video_url: videoUrl });
+  else {
+    ct = await graph(T, 'POST', `${IG}/media`, { ...base, upload_type: 'resumable' });
+    await rupload(T, ct.uri || `https://rupload.facebook.com/ig-api-upload/${V()}/${ct.id}`, file);
+  }
   for (let i = 0; i < 180; i++) {
     const { status_code, status } = await graph(T, 'GET', ct.id, { fields: 'status_code,status' });
     if (status_code === 'FINISHED') return (await graph(T, 'POST', `${IG}/media_publish`, { creation_id: ct.id })).id;
