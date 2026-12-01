@@ -64,6 +64,9 @@ app.get('/v/:key.mp4', (req, res) => {
   if (!p?.file) return res.status(404).end();
   res.sendFile(p.file);
 });
+// halaman legal publik (dibutuhkan pendaftaran app TikTok/Meta)
+app.get('/privacy', (_, res) => res.sendFile(path.join(__dirname, 'public', 'legal', 'privacy.html')));
+app.get('/terms', (_, res) => res.sendFile(path.join(__dirname, 'public', 'legal', 'terms.html')));
 // ikon & manifest tanpa login (diambil HP saat membuat shortcut)
 for (const f of ['manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'])
   app.get('/' + f, (_, res) => res.sendFile(path.join(__dirname, 'public', f)));
