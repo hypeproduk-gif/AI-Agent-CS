@@ -127,4 +127,9 @@ const isNotPublicError = (e) => e.notPublic || /unaudited|private|privacy_level|
 
 const newState = () => crypto.randomBytes(16).toString('hex');
 
-module.exports = { enabled, authUrl, exchangeCode, fresh, userInfo, uploadToInbox, directPost, canDirect, isNotPublicError, newState };
+async function fetchStatus(acc, publishId) {
+  await fresh(acc);
+  return api(acc, 'POST', '/post/publish/status/fetch/', { publish_id: publishId });
+}
+
+module.exports = { fetchStatus, enabled, authUrl, exchangeCode, fresh, userInfo, uploadToInbox, directPost, canDirect, isNotPublicError, newState };

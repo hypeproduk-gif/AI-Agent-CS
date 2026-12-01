@@ -376,6 +376,7 @@ function renderManual(k) {
         <div class="meta"><b>${esc(p.accountName)}</b> · ${esc(p.name)}</div>
         ${k === 'tiktok' && p.tiktok.auto ? `<div><span class="badge ${({ pending: 'pending', posting: 'posting', sent: 'manual', posted: 'done', error: 'error' })[p.tiktok.state]}">${TT_LABEL[p.tiktok.state]}</span> <span class="meta">${p.tiktok.state === 'pending' ? fmt(p.at) : p.tiktok.state === 'sent' ? 'buka notifikasi TikTok untuk edit & posting' : ''}</span></div>` : ''}
         ${k === 'tiktok' && p.tiktok.error ? `<div class="err">${esc(p.tiktok.error)}</div>` : ''}
+        ${k === 'tiktok' && p.tiktok.publishId ? `<div class="meta"><a href="/api/posts/${p.id}/tiktok-status" target="_blank">cek status di TikTok</a></div>` : ''}
         <div class="cap" style="max-height:none;background:var(--bg);padding:8px;border-radius:8px">${esc(autoCap(p, k))}</div>
         <div class="meta">${autoCap(p, k).length} karakter</div>
         <div class="actions">

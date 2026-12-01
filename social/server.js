@@ -252,6 +252,18 @@ app.post('/api/posts/:id/cover', upload.single('cover_file'), (req, res) => {
   res.json(view(p));
 });
 
+// cek status kiriman TikTok langsung ke TikTok (untuk diagnosa)
+app.get('/api/posts/:id/tiktok-status', async (req, res) => {
+  const p = posts.find((x) => x.id === req.params.id);
+  const acc = p?.tiktok && ttAccounts.find((a) => a.open_id === p.tiktok.auto);
+  if (!acc || !p.tiktok.publishId) return res.status(404).json({ error: 'belum ada kiriman TikTok' });
+  try {
+    const st = await tt.fetchStatus(acc, p.tiktok.publishId);
+    saveTT();
+    res.json({ account: acc.name, scope: acc.scope, publishId: p.tiktok.publishId, ...st });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // platform manual (Shopee / TikTok): tandai belum / sudah
 app.post('/api/posts/:id/:k(shopee|tiktok)', (req, res) => {
   const p = posts.find((x) => x.id === req.params.id);
