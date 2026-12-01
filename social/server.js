@@ -12,6 +12,7 @@ if (fs.existsSync(ENV)) for (const l of fs.readFileSync(ENV, 'utf8').split('\n')
 const express = require('express');
 const multer = require('multer');
 const { postIG, postFB, igQuota, resolveAccount } = require('./lib');
+const tt = require('./tiktok');
 
 const PORT = Number(process.env.PORT || 8091);
 // alamat publik dashboard (untuk link video/cover yang diambil Meta), mis. http://103.55.38.134:8091
@@ -34,6 +35,11 @@ if (!accounts.length && process.env.META_PAGE_TOKEN) {
   accounts.push({ id: 'utama', token: process.env.META_PAGE_TOKEN, page_id: process.env.FB_PAGE_ID, ig_id: process.env.IG_USER_ID });
   saveAcc();
 }
+// ---------- akun TikTok (draft otomatis) ----------
+const TTF = path.join(DATA, 'tiktok.json');
+let ttAccounts = fs.existsSync(TTF) ? JSON.parse(fs.readFileSync(TTF, 'utf8')) : [];
+const saveTT = () => fs.writeFileSync(TTF, JSON.stringify(ttAccounts, null, 2), { mode: 0o600 });
+const ttStates = new Map();
 const findAcc = (id) => accounts.find((a) => a.id === id);
 const pub = ({ token, ...a }) => a;
 // lengkapi nama Page / username IG
@@ -93,6 +99,37 @@ const view = (p) => {
   return { ...p, file: undefined, coverFile: undefined, video: p.file ? `/media/${path.basename(p.file)}` : null, accountName: a ? (a.ig_username ? '@' + a.ig_username : a.page_name || 'Page ' + a.page_id) : '(akun dihapus)' };
 };
 
+const ttRedirect = (req) => `${PUBLIC_BASE || `${req.protocol}://${req.get('host')}`}/tiktok/callback`;
+app.get('/api/tiktok', (_, res) => res.json({
+  enabled: tt.enabled(), https: /^https:/.test(PUBLIC_BASE),
+  accounts: ttAccounts.map((a) => ({ open_id: a.open_id, name: a.name, expired: a.refresh_expires_at < Date.now() })),
+}));
+app.get('/tiktok/connect', (req, res) => {
+  if (!tt.enabled()) return res.status(400).send('Isi TIKTOK_CLIENT_KEY dan TIKTOK_CLIENT_SECRET di .env dulu.');
+  const state = tt.newState();
+  ttStates.set(state, Date.now());
+  res.redirect(tt.authUrl(ttRedirect(req), state));
+});
+app.get('/tiktok/callback', async (req, res) => {
+  try {
+    if (req.query.error) throw new Error(`${req.query.error}: ${req.query.error_description || ''}`);
+    if (!ttStates.delete(String(req.query.state))) throw new Error('state tidak cocok, ulangi dari dashboard');
+    const acc = await tt.exchangeCode(String(req.query.code), ttRedirect(req));
+    const u = await tt.userInfo(acc).catch(() => ({}));
+    acc.name = u.display_name || acc.open_id;
+    ttAccounts = ttAccounts.filter((a) => a.open_id !== acc.open_id).concat(acc);
+    saveTT();
+    res.redirect('/?tiktok=ok');
+  } catch (e) {
+    res.status(400).send(`Gagal menghubungkan TikTok: ${e.message}<br><a href="/">Kembali</a>`);
+  }
+});
+app.delete('/api/tiktok/:openId', (req, res) => {
+  ttAccounts = ttAccounts.filter((a) => a.open_id !== req.params.openId);
+  saveTT();
+  res.json({ ok: true });
+});
+
 app.get('/api/accounts', async (_, res) => {
   res.json(await Promise.all(accounts.map(async (a) => ({
     ...pub(a), quota: a.ig_id ? await igQuota(a).catch((e) => ({ error: e.message })) : null,
@@ -149,7 +186,9 @@ app.post('/api/posts', upload.fields([{ name: 'video', maxCount: 1 }, { name: 'c
     at: at.toISOString(),
     caption: { ig: b.caption_ig || '', fb: b.caption_fb || b.caption_ig || '', shopee: b.caption_shopee || '', tiktok: b.caption_tiktok || '' },
     shopee: shopee ? { done: false } : undefined,
-    tiktok: tiktok ? { done: false } : undefined,
+    tiktok: tiktok ? (ttAccounts.some((a) => a.open_id === b.tiktok_account)
+      ? { done: false, auto: b.tiktok_account, state: 'pending' }
+      : { done: false }) : undefined,
     cover: coverFile ? `${req.protocol}://${req.get('host')}/c/${path.basename(coverFile.path)}` : directLink(b.cover),
     coverFile: coverFile?.path,
     fbReel: b.fb_type !== 'video',
@@ -214,7 +253,13 @@ app.post('/api/posts/:id/cover', upload.single('cover_file'), (req, res) => {
 app.post('/api/posts/:id/:k(shopee|tiktok)', (req, res) => {
   const p = posts.find((x) => x.id === req.params.id);
   if (!p) return res.status(404).end();
-  p[req.params.k] = { done: req.body.done !== false, doneAt: new Date().toISOString() };
+  const k = req.params.k, prev = p[k] || {};
+  p[k] = { ...prev, done: req.body.done !== false, doneAt: new Date().toISOString() };
+  if (k === 'tiktok' && req.body.auto !== undefined) {
+    if (req.body.auto && ttAccounts.some((a) => a.open_id === req.body.auto)) Object.assign(p.tiktok, { auto: req.body.auto, state: 'pending', error: undefined });
+    else { delete p.tiktok.auto; delete p.tiktok.state; }
+  }
+  if (k === 'tiktok' && req.body.retry && p.tiktok.auto) Object.assign(p.tiktok, { state: 'pending', error: undefined });
   save(posts);
   res.json(view(p));
 });
@@ -222,7 +267,7 @@ app.post('/api/posts/:id/:k(shopee|tiktok)', (req, res) => {
 app.delete('/api/posts/:id', (req, res) => {
   const p = posts.find((x) => x.id === req.params.id);
   if (!p) return res.status(404).end();
-  if (Object.values(p.status).some((s) => s.state === 'posting')) return res.status(409).json({ error: 'Sedang diposting' });
+  if (Object.values(p.status).some((s) => s.state === 'posting') || p.tiktok?.state === 'posting') return res.status(409).json({ error: 'Sedang diposting' });
   posts = posts.filter((x) => x !== p);
   save(posts);
   if (p.file) fs.rm(p.file, { force: true }, () => {});
@@ -276,11 +321,31 @@ async function tick() {
         }
         save(posts);
       }
+      // TikTok: kirim ke inbox/draf
+      const t = p.tiktok;
+      if (t?.auto && t.state === 'pending') {
+        t.state = 'posting'; save(posts);
+        try {
+          const acc = ttAccounts.find((a) => a.open_id === t.auto);
+          if (!acc) throw new Error('akun TikTok sudah diputus');
+          t.publishId = await tt.uploadToInbox(acc, p.file);
+          saveTT(); // token mungkin diperbarui
+          Object.assign(t, { state: 'sent', sentAt: new Date().toISOString(), error: undefined });
+          console.log(`✔ ${p.id} tiktok inbox ${t.publishId}`);
+        } catch (e) {
+          Object.assign(t, { state: 'error', error: e.message });
+          console.error(`✘ ${p.id} tiktok: ${e.message}`);
+        }
+        save(posts);
+      }
     }
   } finally { busy = false; }
 }
 // postingan yang macet "posting" saat server mati → coba ulang
-for (const p of posts) for (const s of Object.values(p.status)) if (s.state === 'posting') s.state = 'pending';
+for (const p of posts) {
+  for (const s of Object.values(p.status)) if (s.state === 'posting') s.state = 'pending';
+  if (p.tiktok?.state === 'posting') p.tiktok.state = 'pending';
+}
 setInterval(tick, 30000);
 tick();
 
