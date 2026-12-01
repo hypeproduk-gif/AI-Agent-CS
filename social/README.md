@@ -34,6 +34,11 @@ Centang **Shopee Video** saat membuat posting (atau di Upload massal, atau tombo
 Menu **🛍 Shopee** berisi video + cover + caption singkat (maks 150 karakter, 3 hashtag; otomatis dari caption IG kalau
 kolom Caption Shopee / `caption_shopee` kosong), tombol **⬇ Video**, **⬇ Cover**, **Salin caption**, **✔ Sudah di Shopee**.
 
+### TikTok (draft manual)
+Sama seperti Shopee: centang **TikTok** (atau **+ TikTok** di posting yang ada), buka menu **🎵 TikTok**,
+**📲 Siapkan share → 📲 Bagikan ke TikTok** (caption otomatis tersalin), lalu di TikTok pilih **Draf**.
+Caption TikTok otomatis dari caption IG (kalimat awal + hashtag + #fyp) kalau kolom `caption_tiktok` kosong.
+
 ### Banyak akun
 Klik **Kelola akun** → tempel **Page access token** (Graph API Explorer → `me/accounts` → `access_token` milik Page yang diinginkan) → **Tambah**.
 Nama Page dan IG yang tertaut terdeteksi otomatis. Pilih akun di dropdown **Akun** saat membuat posting.

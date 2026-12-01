@@ -137,8 +137,8 @@ app.post('/api/posts', upload.fields([{ name: 'video', maxCount: 1 }, { name: 'c
   const acc = accounts.find((a) => a.id === b.account);
   if (!acc) return res.status(400).json({ error: 'Pilih akun dulu' });
   const targets = [(b.ig === 'on' || b.ig_manual === 'on') && acc.ig_id && 'ig', b.fb === 'on' && 'fb'].filter(Boolean);
-  const shopee = b.shopee === 'on';
-  if (!targets.length && !shopee) return res.status(400).json({ error: 'Pilih minimal IG, FB, atau Shopee' });
+  const shopee = b.shopee === 'on', tiktok = b.tiktok === 'on';
+  if (!targets.length && !shopee && !tiktok) return res.status(400).json({ error: 'Pilih minimal IG, FB, Shopee, atau TikTok' });
   const at = b.at ? new Date(`${b.at}:00+07:00`) : new Date();
   if (isNaN(at)) return res.status(400).json({ error: 'Jadwal tidak valid' });
   const post = {
@@ -147,8 +147,9 @@ app.post('/api/posts', upload.fields([{ name: 'video', maxCount: 1 }, { name: 'c
     name: req.file.originalname,
     file: req.file.path,
     at: at.toISOString(),
-    caption: { ig: b.caption_ig || '', fb: b.caption_fb || b.caption_ig || '', shopee: b.caption_shopee || '' },
+    caption: { ig: b.caption_ig || '', fb: b.caption_fb || b.caption_ig || '', shopee: b.caption_shopee || '', tiktok: b.caption_tiktok || '' },
     shopee: shopee ? { done: false } : undefined,
+    tiktok: tiktok ? { done: false } : undefined,
     cover: coverFile ? `${req.protocol}://${req.get('host')}/c/${path.basename(coverFile.path)}` : directLink(b.cover),
     coverFile: coverFile?.path,
     fbReel: b.fb_type !== 'video',
@@ -209,10 +210,11 @@ app.post('/api/posts/:id/cover', upload.single('cover_file'), (req, res) => {
   res.json(view(p));
 });
 
-app.post('/api/posts/:id/shopee', (req, res) => {
+// platform manual (Shopee / TikTok): tandai belum / sudah
+app.post('/api/posts/:id/:k(shopee|tiktok)', (req, res) => {
   const p = posts.find((x) => x.id === req.params.id);
   if (!p) return res.status(404).end();
-  p.shopee = { done: req.body.done !== false, doneAt: new Date().toISOString() };
+  p[req.params.k] = { done: req.body.done !== false, doneAt: new Date().toISOString() };
   save(posts);
   res.json(view(p));
 });
