@@ -102,15 +102,15 @@ async function uploadToInbox(acc, file) {
 }
 
 // Posting langsung dengan caption. App yang belum diaudit TikTok hanya boleh posting private → error, lalu server pakai draf.
-async function directPost(acc, file, caption) {
+async function directPost(acc, file, caption, privacy = 'PUBLIC_TO_EVERYONE') {
   await fresh(acc);
   const info = await api(acc, 'POST', '/post/publish/creator_info/query/', {});
   const opts = info.privacy_level_options || [];
-  if (!opts.includes('PUBLIC_TO_EVERYONE')) throw Object.assign(new Error('akun/app belum boleh posting publik'), { notPublic: true });
+  if (!opts.includes(privacy)) throw Object.assign(new Error(`privacy ${privacy} tidak diizinkan (${opts.join(', ')})`), { notPublic: true });
   const s = sourceInfo(file);
   const init = await api(acc, 'POST', '/post/publish/video/init/', {
     post_info: {
-      title: String(caption || '').slice(0, 2200), privacy_level: 'PUBLIC_TO_EVERYONE',
+      title: String(caption || '').slice(0, 2200), privacy_level: privacy,
       disable_comment: !!info.comment_disabled, disable_duet: !!info.duet_disabled, disable_stitch: !!info.stitch_disabled,
       video_cover_timestamp_ms: 1000,
     },

@@ -351,12 +351,17 @@ async function tick() {
               mode = 'posted';
             } catch (e) {
               if (!tt.isNotPublicError(e)) throw e;
-              console.error(`… ${p.id} tiktok belum boleh posting publik (${e.message}), kirim ke draf`);
+              console.error(`… ${p.id} tiktok belum boleh posting publik (${e.message})`);
+              // app belum diaudit: posting private (caption ikut) kalau diizinkan, lalu ubah ke publik di aplikasi
+              if (process.env.TIKTOK_UNAUDITED_MODE === 'private') {
+                t.publishId = await tt.directPost(acc, p.file, caption, 'SELF_ONLY');
+                mode = 'private';
+              }
             }
           }
           if (mode === 'draft') t.publishId = await tt.uploadToInbox(acc, p.file);
           saveTT(); // token mungkin diperbarui
-          Object.assign(t, { state: mode === 'posted' ? 'posted' : 'sent', sentAt: new Date().toISOString(), error: undefined, done: mode === 'posted' || t.done });
+          Object.assign(t, { state: { posted: 'posted', private: 'private', draft: 'sent' }[mode], sentAt: new Date().toISOString(), error: undefined, done: mode !== 'draft' || t.done });
           console.log(`✔ ${p.id} tiktok ${mode} ${t.publishId}`);
         } catch (e) {
           Object.assign(t, { state: 'error', error: e.message });

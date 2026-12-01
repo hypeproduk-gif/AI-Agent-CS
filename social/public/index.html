@@ -374,7 +374,7 @@ function renderManual(k) {
       <video src="${p.video}" ${p.cover ? `poster="${esc(coverHref(p))}"` : ''} muted preload="metadata" controls playsinline></video>
       <div>
         <div class="meta"><b>${esc(p.accountName)}</b> · ${esc(p.name)}</div>
-        ${k === 'tiktok' && p.tiktok.auto ? `<div><span class="badge ${({ pending: 'pending', posting: 'posting', sent: 'manual', posted: 'done', error: 'error' })[p.tiktok.state]}">${TT_LABEL[p.tiktok.state]}</span> <span class="meta">${p.tiktok.state === 'pending' ? fmt(p.at) : p.tiktok.state === 'sent' ? 'buka notifikasi TikTok untuk edit & posting' : ''}</span></div>` : ''}
+        ${k === 'tiktok' && p.tiktok.auto ? `<div><span class="badge ${({ pending: 'pending', posting: 'posting', sent: 'manual', posted: 'done', private: 'manual', error: 'error' })[p.tiktok.state]}">${TT_LABEL[p.tiktok.state]}</span> <span class="meta">${p.tiktok.state === 'pending' ? fmt(p.at) : p.tiktok.state === 'sent' ? 'buka notifikasi TikTok untuk edit & posting' : ''}</span></div>` : ''}
         ${k === 'tiktok' && p.tiktok.error ? `<div class="err">${esc(p.tiktok.error)}</div>` : ''}
         ${k === 'tiktok' && p.tiktok.publishId ? `<div class="meta"><a href="/api/posts/${p.id}/tiktok-status" target="_blank">cek status di TikTok</a></div>` : ''}
         <div class="cap" style="max-height:none;background:var(--bg);padding:8px;border-radius:8px">${esc(autoCap(p, k))}</div>
@@ -386,7 +386,7 @@ function renderManual(k) {
           <button class="ghost" onclick="pickCover('${p.id}')">${p.cover ? '🖼 Ganti cover' : '🖼 Upload cover'}</button>
           <button class="ghost" onclick="mCopy('${p.id}', '${k}', this)">Salin caption</button>
           ${k === 'tiktok' && p.tiktok.state === 'error' ? `<button class="ghost" onclick="ttRetry('${p.id}')">Coba lagi</button>` : ''}
-          ${k === 'tiktok' && ttAcc.length && !['posting', 'sent', 'posted'].includes(p.tiktok.state) ? `<select class="ghost" onchange="ttAuto('${p.id}', this)" style="width:auto;padding:6px"><option value="">Manual</option>${ttAcc.filter((a) => !a.expired).map((a) => `<option value="${esc(a.open_id)}" ${p.tiktok.auto === a.open_id ? 'selected' : ''}>Otomatis: ${esc(a.name)}</option>`).join('')}</select>` : ''}
+          ${k === 'tiktok' && ttAcc.length && !['posting', 'sent', 'posted', 'private'].includes(p.tiktok.state) ? `<select class="ghost" onchange="ttAuto('${p.id}', this)" style="width:auto;padding:6px"><option value="">Manual</option>${ttAcc.filter((a) => !a.expired).map((a) => `<option value="${esc(a.open_id)}" ${p.tiktok.auto === a.open_id ? 'selected' : ''}>Otomatis: ${esc(a.name)}</option>`).join('')}</select>` : ''}
           ${p[k].done ? `<button class="ghost" onclick="mDone('${p.id}', '${k}', false)">↩ Belum</button>` : `<button class="ghost" onclick="mDone('${p.id}', '${k}', true)">✔ Sudah di ${c.name}</button>`}
         </div>
       </div>
@@ -422,7 +422,7 @@ async function loadTikTok() {
 async function delTT(id) { if (!confirm('Putuskan akun TikTok ini?')) return; await fetch('/api/tiktok/' + encodeURIComponent(id), { method: 'DELETE' }); loadTikTok(); }
 async function ttRetry(id) { await fetch(`/api/posts/${id}/tiktok`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ done: false, retry: true }) }); load(); }
 async function ttAuto(id, sel) { await fetch(`/api/posts/${id}/tiktok`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ done: false, auto: sel.value }) }); load(); }
-const TT_LABEL = { pending: 'terjadwal', posting: 'mengirim ke TikTok…', sent: 'masuk draf/inbox TikTok', posted: 'tayang', error: 'gagal kirim' };
+const TT_LABEL = { pending: 'terjadwal', posting: 'mengirim ke TikTok…', sent: 'masuk draf/inbox TikTok', posted: 'tayang', private: 'tayang PRIVATE (ubah ke publik di app)', error: 'gagal kirim' };
 if (new URLSearchParams(location.search).get('tiktok') === 'ok') { history.replaceState(null, '', '/'); setTimeout(() => alert('Akun TikTok terhubung ✔'), 300); }
 loadTikTok();
 
@@ -513,7 +513,7 @@ async function load() {
       ${p.video ? `<video src="${p.video}" ${p.cover ? `poster="${esc(coverHref(p))}"` : ""} muted preload="metadata"></video>` : '<div></div>'}
       <div>
         <div class="meta">${fmt(p.at)} · <b>${esc(p.accountName)}</b> · ${esc(p.name)}</div>
-        <div>${Object.entries(p.status).map(([k, s]) => `<span class="badge ${s.state}">${k.toUpperCase()} ${LABEL[s.state]}</span>`).join('')}${Object.keys(MANUAL).filter((k) => p[k]).map((k) => p[k].auto && (!p[k].done || p[k].state === 'posted') ? `<span class="badge ${({ pending: 'pending', posting: 'posting', sent: 'manual', posted: 'done', error: 'error' })[p[k].state]}">TIKTOK ${TT_LABEL[p[k].state]}</span>` : `<span class="badge ${p[k].done ? 'done' : 'manual'}">${k.toUpperCase()} ${p[k].done ? 'sudah' : 'belum'}</span>`).join('')}</div>
+        <div>${Object.entries(p.status).map(([k, s]) => `<span class="badge ${s.state}">${k.toUpperCase()} ${LABEL[s.state]}</span>`).join('')}${Object.keys(MANUAL).filter((k) => p[k]).map((k) => p[k].auto && (!p[k].done || ['posted', 'private'].includes(p[k].state)) ? `<span class="badge ${({ pending: 'pending', posting: 'posting', sent: 'manual', posted: 'done', private: 'manual', error: 'error' })[p[k].state]}">TIKTOK ${TT_LABEL[p[k].state]}</span>` : `<span class="badge ${p[k].done ? 'done' : 'manual'}">${k.toUpperCase()} ${p[k].done ? 'sudah' : 'belum'}</span>`).join('')}</div>
         ${Object.entries(p.status).filter(([, s]) => s.note).map(([k, s]) => `<div class="meta">${k.toUpperCase()}: ${esc(s.note)}</div>`).join('')}
         ${Object.entries(p.status).filter(([, s]) => s.error).map(([k, s]) => `<div class="err">${k.toUpperCase()}: ${esc(s.error)}</div>`).join('')}
         ${p.status.ig ? `<div class="cap"><b>IG:</b> ${esc(p.caption.ig.trim()) || '<span class="error">(caption IG kosong)</span>'}</div>` : ''}
