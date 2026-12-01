@@ -371,7 +371,7 @@ function renderManual(k) {
   const items = lastPosts.filter((p) => p[k] && p.video && (f === 'done' ? p[k].done : !p[k].done));
   $(`#${k}List`).innerHTML = items.length ? items.map((p) => `
     <div class="post">
-      <video src="${p.video}" ${p.cover ? `poster="${esc(coverHref(p))}"` : ''} muted preload="metadata" controls playsinline></video>
+      <video src="${p.video}" ${p.cover ? `poster="${esc(coverHref(p))}" preload="none"` : 'preload="metadata"'} muted controls playsinline></video>
       <div>
         <div class="meta"><b>${esc(p.accountName)}</b> · ${esc(p.name)}</div>
         ${k === 'tiktok' && p.tiktok.auto ? `<div><span class="badge ${({ pending: 'pending', posting: 'posting', sent: 'manual', posted: 'done', private: 'manual', error: 'error' })[p.tiktok.state]}">${TT_LABEL[p.tiktok.state]}</span> <span class="meta">${p.tiktok.state === 'pending' ? fmt(p.at) : p.tiktok.state === 'sent' ? 'buka notifikasi TikTok untuk edit & posting' : ''}</span></div>` : ''}
@@ -510,7 +510,7 @@ async function load() {
   const shown = posts.filter((p) => filter === 'all' || states(p).includes(filter) || (filter === 'pending' && (states(p).includes('posting') || states(p).includes('manual'))));
   $('#list').innerHTML = shown.length ? shown.map((p) => `
     <div class="post">
-      ${p.video ? `<video src="${p.video}" ${p.cover ? `poster="${esc(coverHref(p))}"` : ""} muted preload="metadata"></video>` : '<div></div>'}
+      ${p.video ? `<video src="${p.video}" ${p.cover ? `poster="${esc(coverHref(p))}" preload="none"` : `preload="metadata"`} muted></video>` : '<div></div>'}
       <div>
         <div class="meta">${fmt(p.at)} · <b>${esc(p.accountName)}</b> · ${esc(p.name)}</div>
         <div>${Object.entries(p.status).map(([k, s]) => `<span class="badge ${s.state}">${k.toUpperCase()} ${LABEL[s.state]}</span>`).join('')}${Object.keys(MANUAL).filter((k) => p[k]).map((k) => p[k].auto && (!p[k].done || ['posted', 'private'].includes(p[k].state)) ? `<span class="badge ${({ pending: 'pending', posting: 'posting', sent: 'manual', posted: 'done', private: 'manual', error: 'error' })[p[k].state]}">TIKTOK ${TT_LABEL[p[k].state]}</span>` : `<span class="badge ${p[k].done ? 'done' : 'manual'}">${k.toUpperCase()} ${p[k].done ? 'sudah' : 'belum'}</span>`).join('')}</div>
