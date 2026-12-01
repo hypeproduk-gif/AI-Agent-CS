@@ -72,7 +72,7 @@
       <label><input type="checkbox" name="fb" checked> Facebook</label>
     </div>
     <label style="font-weight:500;display:flex;gap:6px;align-items:center"><input type="checkbox" name="shopee" id="shp"> Shopee Video (upload manual dari menu 🛍 Shopee)</label>
-    <label style="font-weight:500;display:flex;gap:6px;align-items:center"><input type="checkbox" name="tiktok" id="ttk"> TikTok</label>
+    <label style="font-weight:500;display:flex;gap:6px;align-items:center"><input type="checkbox" name="tiktok" id="ttk"> TikTok <span class="meta">(pilih akun TikTok di bawah)</span></label>
     <select name="tiktok_account" class="ttSel" style="margin:4px 0 0 24px;width:calc(100% - 24px)"></select>
     <label style="font-weight:500;display:flex;gap:6px;align-items:center"><input type="checkbox" name="ig_manual" id="igm"> IG manual (saya upload sendiri dari HP untuk pasang keranjang)</label>
 
@@ -408,7 +408,12 @@ async function loadTikTok() {
   const d = await (await fetch('/api/tiktok')).json();
   ttAcc = d.accounts;
   const opts = '<option value="">Manual (bagikan dari menu 🎵 TikTok)</option>' + ttAcc.filter((a) => !a.expired).map((a) => `<option value="${esc(a.open_id)}">Otomatis TikTok: ${esc(a.name)}</option>`).join('');
-  document.querySelectorAll('.ttSel').forEach((el) => { const keep = el.value; el.innerHTML = opts; if ([...el.options].some((o) => o.value === keep)) el.value = keep; });
+  const firstAuto = ttAcc.find((a) => !a.expired)?.open_id || '';
+  document.querySelectorAll('.ttSel').forEach((el) => {
+    const keep = el.dataset.touched ? el.value : firstAuto; el.innerHTML = opts;
+    el.value = [...el.options].some((o) => o.value === keep) ? keep : '';
+    el.onchange = () => (el.dataset.touched = '1');
+  });
   $('#ttList').innerHTML = ttAcc.map((a) => `<div class="post" style="grid-template-columns:1fr auto"><div><b>${esc(a.name)}</b>${a.expired ? ' <span class="error">· login kedaluwarsa, hubungkan ulang</span>' : ''}</div><div><button class="ghost" onclick="delTT('${esc(a.open_id)}')">Putuskan</button></div></div>`).join('');
   $('#ttInfo').innerHTML = !d.enabled ? 'Belum aktif: isi <code>TIKTOK_CLIENT_KEY</code> dan <code>TIKTOK_CLIENT_SECRET</code> di .env lalu restart.' : !d.https ? 'Butuh <code>PUBLIC_URL</code> https di .env.' : '';
   $('#ttConnect').style.display = d.enabled ? '' : 'none';
