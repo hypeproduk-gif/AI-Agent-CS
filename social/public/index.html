@@ -523,7 +523,7 @@ async function load() {
           ${Object.keys(MANUAL).filter((k) => !p[k]).map((k) => `<button class="ghost" onclick="mDone('${p.id}', '${k}', false)">+ ${MANUAL[k].name}</button>`).join('')}
           ${p.cover ? `<a class="ghost btn" href="${esc(p.cover.replace(/^https?:\/\/[^/]+(?=\/c\/)/, ''))}" download>⬇ Cover</a>` : ''}
           ${p.status.ig?.state === 'manual' ? `<button class="ghost" id="sh-${p.id}" onclick="shareIG('${p.id}')">${shared[p.id] ? '📲 Buka di Instagram' : '📲 Siapkan untuk IG (HP)'}</button><button class="ghost" onclick="copyCap('${p.id}')">Salin caption IG</button><a class="ghost btn" href="${p.video}" download="${esc(p.name)}">⬇ Download</a><button class="ghost" onclick="act('${p.id}','manual-done')">✔ Sudah diposting di IG</button>` : ''}
-          ${states(p).includes('pending') ? `<button class="ghost" onclick="act('${p.id}','now')">Posting sekarang</button>` : ''}
+          ${states(p).includes('pending') || p.tiktok?.state === 'pending' ? `<button class="ghost" onclick="act('${p.id}','now')">Posting sekarang</button>` : ''}
           ${states(p).includes('error') ? `<button class="ghost" onclick="act('${p.id}','retry')">Coba lagi</button>` : ''}
           ${!states(p).includes('posting') ? `<button class="ghost" onclick="act('${p.id}','delete')">Hapus</button>` : ''}
         </div>
