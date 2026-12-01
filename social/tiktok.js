@@ -10,7 +10,7 @@ const enabled = () => !!(KEY() && SECRET());
 
 function authUrl(redirectUri, state) {
   const q = new URLSearchParams({
-    client_key: KEY(), scope: 'user.info.basic,video.upload', response_type: 'code', redirect_uri: redirectUri, state,
+    client_key: KEY(), scope: 'user.info.basic,video.upload,video.publish', response_type: 'code', redirect_uri: redirectUri, state,
   });
   return `https://www.tiktok.com/v2/auth/authorize/?${q}`;
 }
@@ -25,7 +25,7 @@ async function tokenRequest(params) {
   if (j.error && j.error !== 'ok') throw new Error(`${j.error}: ${j.error_description || ''}`);
   const now = Date.now();
   return {
-    open_id: j.open_id, access_token: j.access_token, refresh_token: j.refresh_token,
+    open_id: j.open_id, scope: j.scope || '', access_token: j.access_token, refresh_token: j.refresh_token,
     expires_at: now + (j.expires_in - 60) * 1000, refresh_expires_at: now + j.refresh_expires_in * 1000,
   };
 }
@@ -55,24 +55,23 @@ async function userInfo(acc) {
   return (await api(acc, 'GET', '/user/info/?fields=open_id,display_name,avatar_url')).user;
 }
 
-// Kirim video ke inbox TikTok. Caption tidak bisa diisi lewat API ini (diisi di aplikasi).
-async function uploadToInbox(acc, file) {
-  await fresh(acc);
+function sourceInfo(file) {
   const size = fs.statSync(file).size;
   const MB = 1024 * 1024;
   // < 64MB: satu potong. Lebih besar: potongan 10MB, sisa digabung ke potongan terakhir.
   const chunk = size <= 64 * MB ? size : 10 * MB;
   const count = size <= 64 * MB ? 1 : Math.floor(size / chunk);
-  const init = await api(acc, 'POST', '/post/publish/inbox/video/init/', {
-    source_info: { source: 'FILE_UPLOAD', video_size: size, chunk_size: chunk, total_chunk_count: count },
-  });
+  return { size, chunk, count, info: { source: 'FILE_UPLOAD', video_size: size, chunk_size: chunk, total_chunk_count: count } };
+}
+
+async function putChunks(uploadUrl, file, { size, chunk, count }) {
   const fd = fs.openSync(file, 'r');
   try {
     for (let i = 0; i < count; i++) {
       const start = i * chunk, end = i === count - 1 ? size - 1 : start + chunk - 1;
       const buf = Buffer.alloc(end - start + 1);
       fs.readSync(fd, buf, 0, buf.length, start);
-      const r = await fetch(init.upload_url, {
+      const r = await fetch(uploadUrl, {
         method: 'PUT',
         headers: { 'Content-Type': 'video/mp4', 'Content-Length': String(buf.length), 'Content-Range': `bytes ${start}-${end}/${size}` },
         body: buf,
@@ -80,16 +79,52 @@ async function uploadToInbox(acc, file) {
       if (!r.ok) throw new Error(`TikTok upload potongan ${i + 1}/${count} gagal: HTTP ${r.status} ${await r.text()}`);
     }
   } finally { fs.closeSync(fd); }
-  // tunggu TikTok selesai memproses
+}
+
+async function waitStatus(acc, publishId, okStates) {
   for (let i = 0; i < 60; i++) {
-    const st = await api(acc, 'POST', '/post/publish/status/fetch/', { publish_id: init.publish_id });
-    if (st.status === 'SEND_TO_USER_INBOX' || st.status === 'PUBLISH_COMPLETE') return init.publish_id;
+    const st = await api(acc, 'POST', '/post/publish/status/fetch/', { publish_id: publishId });
+    if (okStates.includes(st.status)) return st;
     if (st.status === 'FAILED') throw new Error(`TikTok: ${st.fail_reason || 'gagal diproses'}`);
     await new Promise((r) => setTimeout(r, 5000));
   }
-  return init.publish_id; // masih diproses, biasanya tetap masuk inbox
+  return null; // masih diproses
 }
+
+// Draf: kirim video ke inbox TikTok. Caption tidak bisa diisi lewat API ini (diisi di aplikasi).
+async function uploadToInbox(acc, file) {
+  await fresh(acc);
+  const s = sourceInfo(file);
+  const init = await api(acc, 'POST', '/post/publish/inbox/video/init/', { source_info: s.info });
+  await putChunks(init.upload_url, file, s);
+  await waitStatus(acc, init.publish_id, ['SEND_TO_USER_INBOX', 'PUBLISH_COMPLETE']);
+  return init.publish_id;
+}
+
+// Posting langsung dengan caption. App yang belum diaudit TikTok hanya boleh posting private → error, lalu server pakai draf.
+async function directPost(acc, file, caption) {
+  await fresh(acc);
+  const info = await api(acc, 'POST', '/post/publish/creator_info/query/', {});
+  const opts = info.privacy_level_options || [];
+  if (!opts.includes('PUBLIC_TO_EVERYONE')) throw Object.assign(new Error('akun/app belum boleh posting publik'), { notPublic: true });
+  const s = sourceInfo(file);
+  const init = await api(acc, 'POST', '/post/publish/video/init/', {
+    post_info: {
+      title: String(caption || '').slice(0, 2200), privacy_level: 'PUBLIC_TO_EVERYONE',
+      disable_comment: !!info.comment_disabled, disable_duet: !!info.duet_disabled, disable_stitch: !!info.stitch_disabled,
+      video_cover_timestamp_ms: 1000,
+    },
+    source_info: s.info,
+  });
+  await putChunks(init.upload_url, file, s);
+  await waitStatus(acc, init.publish_id, ['PUBLISH_COMPLETE']);
+  return init.publish_id;
+}
+
+const canDirect = (acc) => /video\.publish/.test(acc.scope || '');
+// error yang berarti "belum boleh publik" → jatuh ke draf
+const isNotPublicError = (e) => e.notPublic || /unaudited|private|privacy_level|scope_not_authorized|SELF_ONLY/i.test(e.message);
 
 const newState = () => crypto.randomBytes(16).toString('hex');
 
-module.exports = { enabled, authUrl, exchangeCode, fresh, userInfo, uploadToInbox, newState };
+module.exports = { enabled, authUrl, exchangeCode, fresh, userInfo, uploadToInbox, directPost, canDirect, isNotPublicError, newState };

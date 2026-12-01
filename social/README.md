@@ -40,11 +40,11 @@ Sama seperti Shopee: centang **TikTok** (atau **+ TikTok** di posting yang ada),
 Caption TikTok otomatis dari caption IG (kalimat awal + hashtag + #fyp) kalau kolom `caption_tiktok` kosong.
 
 ### TikTok draf otomatis (Content Posting API, upload ke inbox)
-1. developers.tiktok.com → Manage apps → buat app. Tambah produk **Login Kit** dan **Content Posting API**, scope `user.info.basic`, `video.upload`.
+1. developers.tiktok.com → Manage apps → buat app. Tambah produk **Login Kit** dan **Content Posting API**, scope `user.info.basic`, `video.upload`, `video.publish`.
 2. Redirect URI (Login Kit, Web): `https://<domain-dashboard>/tiktok/callback`. Verifikasi domain kalau diminta.
 3. Isi `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, dan `PUBLIC_URL` (https) di `.env`, restart.
 4. Dashboard → Kelola akun → **+ Hubungkan akun TikTok**. Saat posting, pilih "Otomatis ke draf TikTok: <akun>".
-Video dikirim ke inbox TikTok pada jadwalnya; caption tidak bisa dikirim lewat API ini, salin dari menu 🎵 TikTok.
+Pada jadwalnya dashboard mencoba **posting langsung (publik, dengan caption)**; selama app belum lolos audit TikTok (hanya boleh private) otomatis jatuh ke **draf/inbox** (caption disalin dari menu 🎵 TikTok).
 Sebelum app disetujui TikTok, gunakan mode Sandbox dan daftarkan akunmu sebagai target user.
 
 ### Banyak akun

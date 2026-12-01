@@ -99,7 +99,7 @@ const upload = multer({
 
 const view = (p) => {
   const a = findAcc(p.account);
-  return { ...p, file: undefined, coverFile: undefined, video: p.file ? `/media/${path.basename(p.file)}` : null, accountName: a ? (a.ig_username ? '@' + a.ig_username : a.page_name || 'Page ' + a.page_id) : '(akun dihapus)' };
+  return { ...p, file: undefined, coverFile: undefined, video: p.file ? `/media/${path.basename(p.file)}` : null, accountName: a ? (a.ig_username ? '@' + a.ig_username : a.page_name || 'Page ' + a.page_id) : p.account ? '(akun dihapus)' : 'TikTok' };
 };
 
 const ttRedirect = (req) => `${PUBLIC_BASE || `${req.protocol}://${req.get('host')}`}/tiktok/callback`;
@@ -175,15 +175,15 @@ app.post('/api/posts', upload.fields([{ name: 'video', maxCount: 1 }, { name: 'c
   if (!req.file) { if (coverFile) fs.rm(coverFile.path, () => {}); return res.status(400).json({ error: 'File video wajib diupload' }); }
   const b = req.body;
   const acc = accounts.find((a) => a.id === b.account);
-  if (!acc) return res.status(400).json({ error: 'Pilih akun dulu' });
-  const targets = [(b.ig === 'on' || b.ig_manual === 'on') && acc.ig_id && 'ig', b.fb === 'on' && 'fb'].filter(Boolean);
+  const targets = acc ? [(b.ig === 'on' || b.ig_manual === 'on') && acc.ig_id && 'ig', b.fb === 'on' && 'fb'].filter(Boolean) : [];
+  if (!acc && (b.ig === 'on' || b.fb === 'on' || b.ig_manual === 'on')) return res.status(400).json({ error: 'Pilih akun IG/FB dulu' });
   const shopee = b.shopee === 'on', tiktok = b.tiktok === 'on';
   if (!targets.length && !shopee && !tiktok) return res.status(400).json({ error: 'Pilih minimal IG, FB, Shopee, atau TikTok' });
   const at = b.at ? new Date(`${b.at}:00+07:00`) : new Date();
   if (isNaN(at)) return res.status(400).json({ error: 'Jadwal tidak valid' });
   const post = {
     id: crypto.randomUUID().slice(0, 8),
-    account: acc.id,
+    account: acc?.id,
     name: req.file.originalname,
     file: req.file.path,
     at: at.toISOString(),
@@ -331,10 +331,21 @@ async function tick() {
         try {
           const acc = ttAccounts.find((a) => a.open_id === t.auto);
           if (!acc) throw new Error('akun TikTok sudah diputus');
-          t.publishId = await tt.uploadToInbox(acc, p.file);
+          const caption = p.caption.tiktok || p.caption.ig || '';
+          let mode = 'draft';
+          if (tt.canDirect(acc)) {
+            try {
+              t.publishId = await tt.directPost(acc, p.file, caption);
+              mode = 'posted';
+            } catch (e) {
+              if (!tt.isNotPublicError(e)) throw e;
+              console.error(`… ${p.id} tiktok belum boleh posting publik (${e.message}), kirim ke draf`);
+            }
+          }
+          if (mode === 'draft') t.publishId = await tt.uploadToInbox(acc, p.file);
           saveTT(); // token mungkin diperbarui
-          Object.assign(t, { state: 'sent', sentAt: new Date().toISOString(), error: undefined });
-          console.log(`✔ ${p.id} tiktok inbox ${t.publishId}`);
+          Object.assign(t, { state: mode === 'posted' ? 'posted' : 'sent', sentAt: new Date().toISOString(), error: undefined, done: mode === 'posted' || t.done });
+          console.log(`✔ ${p.id} tiktok ${mode} ${t.publishId}`);
         } catch (e) {
           Object.assign(t, { state: 'error', error: e.message });
           console.error(`✘ ${p.id} tiktok: ${e.message}`);
