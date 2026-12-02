@@ -239,7 +239,7 @@ def q_post(item: dict):
 
 def q_next_pending(items: list):
     """Selang-seling: kalau postingan terakhir berlink, utamakan obrolan (tanpa link), dan sebaliknya."""
-    pending = [i for i in items if i["status"] == "pending"]
+    pending = [i for i in items if i["status"] == "pending" and not i.get("at")]
     if not pending:
         return None
     if os.getenv("THREADS_ORDER", "alternate").lower() == "fifo":
@@ -306,6 +306,24 @@ def scheduler():
         now = datetime.now(WIB)
         key = now.strftime("%Y-%m-%d %H:%M")
         paused = (ap.OUT / "threads_paused").exists()
+        if os.getenv("THREADS_TOKEN") and not paused:
+            with QLOCK:
+                items = q_load()
+                due = sorted((i for i in items if i["status"] == "pending" and i.get("at")), key=lambda i: i["at"])
+                changed = False
+                for it in due:
+                    at = datetime.strptime(it["at"], "%Y-%m-%d %H:%M").replace(tzinfo=WIB)
+                    if at > now:
+                        break
+                    if (now - at).total_seconds() > 45 * 60:
+                        it["at"] = ""  # jadwal terlewat: ikut antrean slot biasa
+                        changed = True
+                        continue
+                    q_post(it)
+                    changed = True
+                    break
+                if changed:
+                    q_save(items)
         if now.strftime("%H:%M") in slot_times() and key not in done and os.getenv("THREADS_TOKEN") and not paused:
             done.add(key)
             with QLOCK:
@@ -351,7 +369,7 @@ def threads_add():
 @app.post("/threads/upload-csv")
 @login_required
 def threads_upload_csv():
-    """CSV kolom: teks (wajib), komentar (opsional). Baris pertama boleh header."""
+    """CSV dengan header (teks/teks_post, komentar/reply_pertama, jadwal_wib opsional) atau tanpa header (kolom 1 = teks, kolom 2 = komentar)."""
     import csv, io
     f = request.files.get("csv")
     if not f or not f.filename:
@@ -361,14 +379,28 @@ def threads_upload_csv():
         dialect = csv.Sniffer().sniff(raw[:2048], delimiters=",;\t")
     except csv.Error:
         dialect = csv.excel
-    rows = list(csv.reader(io.StringIO(raw), dialect))
-    if rows and rows[0] and rows[0][0].strip().lower() in ("teks", "text", "postingan", "isi"):
+    rows = [r for r in csv.reader(io.StringIO(raw), dialect) if r]
+    T, R, A = ("teks_post", "teks", "text", "postingan", "isi"), ("reply_pertama", "komentar", "reply"), ("jadwal_wib", "jadwal")
+    ti, ri, ai = 0, 1, None
+    head = [c.strip().lower() for c in rows[0]] if rows else []
+    if any(c in T for c in head):
+        ti = next(i for i, c in enumerate(head) if c in T)
+        ri = next((i for i, c in enumerate(head) if c in R), None)
+        ai = next((i for i, c in enumerate(head) if c in A), None)
         rows = rows[1:]
     new = []
     for r in rows:
-        if not r or not r[0].strip():
+        text = r[ti].strip() if len(r) > ti else ""
+        if not text:
             continue
-        new.append({"text": r[0].strip()[:500], "reply": (r[1].strip() if len(r) > 1 else "")})
+        reply = r[ri].strip() if ri is not None and len(r) > ri else ""
+        at = ""
+        if ai is not None and len(r) > ai and r[ai].strip():
+            try:
+                at = datetime.strptime(r[ai].strip(), "%Y-%m-%d %H:%M").strftime("%Y-%m-%d %H:%M")
+            except ValueError:
+                at = ""
+        new.append({"text": text, "reply": reply, "at": at})
     batch = str(time.time())
     with QLOCK:
         items = q_load()

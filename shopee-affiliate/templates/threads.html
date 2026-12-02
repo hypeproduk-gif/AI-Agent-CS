@@ -11,7 +11,7 @@
   {% if not ready %}<p class="st">⚠️ THREADS_TOKEN belum diisi di .env, jadi jadwal belum jalan.</p>{% endif %}
 </div>
 <form class="card" method="post" action="/threads/upload-csv" enctype="multipart/form-data" onsubmit="this.classList.add('busy')">
-  <label for="csv">Upload massal (CSV) <small>kolom 1 = <b>teks</b> postingan, kolom 2 = <b>komentar</b> (opsional, untuk link). Baris pertama boleh judul kolom. Maks 500 karakter per postingan.</small></label>
+  <label for="csv">Upload massal (CSV) <small>pakai judul kolom <code>teks_post</code> (atau <code>teks</code>), <code>reply_pertama</code> (atau <code>komentar</code>, opsional), dan <code>jadwal_wib</code> (opsional, format <code>2026-12-03 07:00</code>). Baris berjadwal tayang pada jamnya sendiri; yang tanpa jadwal ikut slot harian. Tanpa judul kolom: kolom 1 = teks, kolom 2 = komentar.</small></label>
   <input type="file" id="csv" name="csv" accept=".csv,text/csv" required>
   <button>Upload CSV ke antrean</button>
 </form>

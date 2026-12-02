@@ -195,6 +195,32 @@ def threads_publish(data: dict, wait: bool = False) -> str:
     return r.json()["id"]
 
 
+def split_text(text: str, limit: int = 500) -> list:
+    """Pecah teks panjang per paragraf (lalu per kalimat/kata bila perlu) menjadi potongan <= limit karakter."""
+    text = text.strip()
+    if len(text) <= limit:
+        return [text]
+    pieces = []
+    for para in text.split("\n\n"):
+        while len(para) > limit:
+            cut = max(para.rfind(". ", 0, limit), para.rfind("\n", 0, limit), para.rfind(" ", 0, limit))
+            cut = cut + 1 if cut > 0 else limit
+            pieces.append(para[:cut].strip())
+            para = para[cut:].strip()
+        if para:
+            pieces.append(para)
+    chunks, cur = [], ""
+    for pc in pieces:
+        if cur and len(cur) + 2 + len(pc) > limit:
+            chunks.append(cur)
+            cur = pc
+        else:
+            cur = f"{cur}\n\n{pc}" if cur else pc
+    if cur:
+        chunks.append(cur)
+    return chunks
+
+
 def threads_post_with_reply(text: str, reply: str, image_url: str = "", video_url: str = "") -> str:
     """Posting utama, lalu balasan sendiri berisi link agar postingan utama tidak terlihat seperti iklan."""
     if video_url:
@@ -203,9 +229,13 @@ def threads_post_with_reply(text: str, reply: str, image_url: str = "", video_ur
         data = {"media_type": "IMAGE", "image_url": image_url}
     else:
         data = {"media_type": "TEXT"}
-    post_id = threads_publish({**data, "text": text[:500]}, wait=bool(video_url))
+    chunks = split_text(text)
+    post_id = threads_publish({**data, "text": chunks[0]}, wait=bool(video_url))
+    last = post_id
+    for c in chunks[1:]:  # teks > 500 karakter: lanjutan jadi balasan beruntun (utas), tidak dipotong
+        last = threads_publish({"media_type": "TEXT", "text": c, "reply_to_id": last})
     if reply:
-        threads_publish({"media_type": "TEXT", "text": reply[:500], "reply_to_id": post_id})
+        threads_publish({"media_type": "TEXT", "text": reply[:500], "reply_to_id": last})
     return post_id
 
 
