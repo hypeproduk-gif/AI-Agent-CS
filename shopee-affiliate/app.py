@@ -343,7 +343,9 @@ def threads_page():
                            https=os.getenv("PUBLIC_BASE_URL", "").startswith("https://"),
                            paused=(ap.OUT / "threads_paused").exists(),
                            ready=bool(os.getenv("THREADS_TOKEN")),
-                           pending=sum(i["status"] == "pending" for i in items))
+                           pending=sum(i["status"] == "pending" for i in items),
+                           scheduled=sum(i["status"] == "pending" and bool(i.get("at")) for i in items),
+                           posted=sum(i["status"] == "posted" for i in items))
 
 
 @app.post("/threads/add")
@@ -409,6 +411,18 @@ def threads_upload_csv():
                           "added": datetime.now(WIB).strftime("%d/%m %H:%M")})
         q_save(items)
     return redirect(url_for("threads_page"))
+
+
+@app.get("/threads/contoh.csv")
+@login_required
+def threads_contoh_csv():
+    from flask import Response
+    d = (datetime.now(WIB) + timedelta(days=1)).strftime("%Y-%m-%d")
+    body = ("no,jadwal_wib,teks_post,reply_pertama\n"
+            f'1,{d} 07:00,"Postingan obrolan pertama.\nBoleh beberapa baris.",\n'
+            f'2,{d} 11:00,"Postingan jualan.\nLink ditaruh di komentar pertama.","Linknya di sini 👉 https://contoh.com"\n'
+            f'3,{d} 17:00,"Kolom jadwal boleh dikosongkan, nanti ikut slot harian.",\n')
+    return Response("\ufeff" + body, mimetype="text/csv", headers={"Content-Disposition": "attachment; filename=contoh-antrean.csv"})
 
 
 @app.get("/api/threads")

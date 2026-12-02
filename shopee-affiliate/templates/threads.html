@@ -1,21 +1,38 @@
 {% extends "base.html" %}{% block body %}
 <p><a href="/">← Kembali</a></p>
-<h1>🧵 Antrean Threads</h1>
-<div class="card">
-  <p class="st">Jadwal posting otomatis (WIB): <b>{{ times|join(", ") }}</b> · {{ pending }} postingan menunggu.
-  Tiap jadwal memposting 1 postingan, otomatis selang-seling antara postingan jualan (🔗 ada komentar link) dan obrolan (💬 tanpa link), dan kiriman yang sama (mis. 3 variasi 1 produk) disebar supaya tidak tayang berdekatan. Tempel tiap produk sebagai 1 kiriman. Postingan yang sudah tayang lebih dari 3 hari dihapus otomatis beserta fotonya.</p>
-  <form method="post" action="/threads/pause" style="margin:8px 0">
-    <button style="width:auto;padding:8px 14px;margin:0{% if not paused %};background:var(--mute){% endif %}">{% if paused %}▶️ Lanjutkan jadwal (sedang dijeda){% else %}⏸ Jeda jadwal otomatis{% endif %}</button>
+<style>
+.hero{padding:22px 22px 18px;background:#000;color:#fff;border-radius:18px;margin-bottom:16px}
+.hero h1{margin:0 0 6px;font-size:26px;letter-spacing:-.02em}.hero p{margin:0;color:#b8b8bd;font-size:14.5px;max-width:56ch}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+.stat{background:#161618;border:1px solid #2a2a2e;border-radius:12px;padding:10px 12px}.stat b{display:block;font-size:20px;line-height:1.1}.stat span{font-size:12px;color:#9a9aa0}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.pills span{font-size:12.5px;border:1px solid #333;border-radius:99px;padding:4px 10px;color:#d6d6da}
+.dl{font-size:13px;margin:8px 0 0;display:block}
+details.card>summary{cursor:pointer;font-weight:600}
+</style>
+<div class="hero">
+  <h1>🧵 Threads Autopilot</h1>
+  <p>Upload satu file CSV, atur jam tayang tiap postingan, lalu biarkan jalan sendiri. Teks panjang otomatis jadi utas, dan link aman di komentar pertama.</p>
+  <div class="stats">
+    <div class="stat"><b>{{ pending }}</b><span>menunggu</span></div>
+    <div class="stat"><b>{{ scheduled }}</b><span>berjadwal</span></div>
+    <div class="stat"><b>{{ posted }}</b><span>sudah tayang</span></div>
+    <div class="stat"><b>{% if paused %}⏸{% else %}▶️{% endif %}</b><span>{% if paused %}dijeda{% else %}aktif{% endif %}</span></div>
+  </div>
+  <div class="pills"><span>🕒 jam tayang per postingan</span><span>🧵 utas otomatis &gt; 500 karakter</span><span>🔗 link di komentar</span>{% if times %}<span>slot cadangan: {{ times|join(", ") }}</span>{% endif %}</div>
+  <form method="post" action="/threads/pause" style="margin:14px 0 0">
+    <button style="width:auto;padding:8px 14px;margin:0;background:#2a2a2e">{% if paused %}▶️ Lanjutkan jadwal{% else %}⏸ Jeda semua jadwal{% endif %}</button>
   </form>
-  {% if not https %}<p class="st">⚠️ Postingan berfoto belum bisa terposting: PUBLIC_BASE_URL belum https. Postingan teks tetap jalan.</p>{% endif %}
-  {% if not ready %}<p class="st">⚠️ THREADS_TOKEN belum diisi di .env, jadi jadwal belum jalan.</p>{% endif %}
+  {% if not https %}<p style="margin-top:10px;font-size:12.5px">⚠️ Postingan berfoto butuh PUBLIC_BASE_URL https. Teks tetap jalan.</p>{% endif %}
+  {% if not ready %}<p style="margin-top:10px;font-size:12.5px">⚠️ THREADS_TOKEN belum diisi di .env, jadwal belum jalan.</p>{% endif %}
 </div>
 <form class="card" method="post" action="/threads/upload-csv" enctype="multipart/form-data" onsubmit="this.classList.add('busy')">
   <label for="csv">Upload massal (CSV) <small>pakai judul kolom <code>teks_post</code> (atau <code>teks</code>), <code>reply_pertama</code> (atau <code>komentar</code>, opsional), dan <code>jadwal_wib</code> (opsional, format <code>2026-12-03 07:00</code>). Baris berjadwal tayang pada jamnya sendiri; yang tanpa jadwal ikut slot harian. Tanpa judul kolom: kolom 1 = teks, kolom 2 = komentar.</small></label>
   <input type="file" id="csv" name="csv" accept=".csv,text/csv" required>
+  <a class="dl" href="/threads/contoh.csv">⬇️ Unduh contoh CSV</a>
   <button>Upload CSV ke antrean</button>
 </form>
-<form class="card" method="post" action="/threads/add" enctype="multipart/form-data" onsubmit="this.classList.add('busy')">
+<details class="card"><summary>✍️ Tempel teks manual (tanpa CSV)</summary>
+<form method="post" action="/threads/add" enctype="multipart/form-data" onsubmit="this.classList.add('busy')">
   <label for="bulk">Postingan dari generator <small>tempel satu atau banyak; pisahkan tiap postingan dengan baris <code>---</code>.
   Baris yang diawali <code>KOMENTAR:</code> jadi komentar pertama.</small></label>
   <textarea id="bulk" name="bulk" required placeholder="Udah 2 minggu pakai sunscreen ini tiap pagi...&#10;KOMENTAR: Ini yang aku pakai: https://s.shopee.co.id/...&#10;---&#10;Postingan kedua..."></textarea>
@@ -25,10 +42,11 @@
   <input type="file" id="image" name="image" accept="image/*">
   <button>Tambah ke antrean</button>
 </form>
+</details>
 <h2>Daftar</h2>
 {% for i, it in items %}
 <div class="card">
-  <p class="st">#{{ i + 1 }} · {% if it.status == "pending" %}⏳ menunggu{% elif it.status == "posted" %}✅ terposting {{ it.posted_at }}{% else %}❌ {{ it.error }}{% endif %}{% if it.reply %} · 🔗 jualan{% else %} · 💬 obrolan{% endif %}{% if it.image %} · 🖼 foto{% endif %}</p>
+  <p class="st">#{{ i + 1 }} · {% if it.status == "pending" %}⏳ menunggu{% if it.at %} · 🕒 {{ it.at[8:10] }}/{{ it.at[5:7] }} {{ it.at[11:] }}{% endif %}{% elif it.status == "posted" %}✅ terposting {{ it.posted_at }}{% else %}❌ {{ it.error }}{% endif %}{% if it.reply %} · 🔗 jualan{% else %} · 💬 obrolan{% endif %}{% if it.image %} · 🖼 foto{% endif %}</p>
   <div style="white-space:pre-wrap">{{ it.text }}</div>
   {% if it.reply %}<p class="st">💬 {{ it.reply }}</p>{% endif %}
   {% if it.image %}<img src="/media/{{ it.image }}" alt="" style="max-height:220px;width:auto;margin-top:8px">{% endif %}
