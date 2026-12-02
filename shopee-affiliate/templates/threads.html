@@ -10,6 +10,11 @@
   {% if not https %}<p class="st">⚠️ Postingan berfoto belum bisa terposting: PUBLIC_BASE_URL belum https. Postingan teks tetap jalan.</p>{% endif %}
   {% if not ready %}<p class="st">⚠️ THREADS_TOKEN belum diisi di .env, jadi jadwal belum jalan.</p>{% endif %}
 </div>
+<form class="card" method="post" action="/threads/upload-csv" enctype="multipart/form-data" onsubmit="this.classList.add('busy')">
+  <label for="csv">Upload massal (CSV) <small>kolom 1 = <b>teks</b> postingan, kolom 2 = <b>komentar</b> (opsional, untuk link). Baris pertama boleh judul kolom. Maks 500 karakter per postingan.</small></label>
+  <input type="file" id="csv" name="csv" accept=".csv,text/csv" required>
+  <button>Upload CSV ke antrean</button>
+</form>
 <form class="card" method="post" action="/threads/add" enctype="multipart/form-data" onsubmit="this.classList.add('busy')">
   <label for="bulk">Postingan dari generator <small>tempel satu atau banyak; pisahkan tiap postingan dengan baris <code>---</code>.
   Baris yang diawali <code>KOMENTAR:</code> jadi komentar pertama.</small></label>

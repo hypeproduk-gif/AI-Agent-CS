@@ -348,6 +348,37 @@ def threads_add():
     return redirect(url_for("threads_page"))
 
 
+@app.post("/threads/upload-csv")
+@login_required
+def threads_upload_csv():
+    """CSV kolom: teks (wajib), komentar (opsional). Baris pertama boleh header."""
+    import csv, io
+    f = request.files.get("csv")
+    if not f or not f.filename:
+        return redirect(url_for("threads_page"))
+    raw = f.read().decode("utf-8-sig", errors="replace")
+    try:
+        dialect = csv.Sniffer().sniff(raw[:2048], delimiters=",;\t")
+    except csv.Error:
+        dialect = csv.excel
+    rows = list(csv.reader(io.StringIO(raw), dialect))
+    if rows and rows[0] and rows[0][0].strip().lower() in ("teks", "text", "postingan", "isi"):
+        rows = rows[1:]
+    new = []
+    for r in rows:
+        if not r or not r[0].strip():
+            continue
+        new.append({"text": r[0].strip()[:500], "reply": (r[1].strip() if len(r) > 1 else "")})
+    batch = str(time.time())
+    with QLOCK:
+        items = q_load()
+        for it in new:
+            items.append({**it, "image": "", "status": "pending", "batch": batch,
+                          "added": datetime.now(WIB).strftime("%d/%m %H:%M")})
+        q_save(items)
+    return redirect(url_for("threads_page"))
+
+
 @app.get("/api/threads")
 @login_required
 def api_threads_list():
