@@ -7,7 +7,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function graph(token, method, endpoint, params = {}) {
   const body = new URLSearchParams({ ...params, access_token: token });
-  const base = `https://graph.facebook.com/${V()}/${endpoint}`;
+  const base = `${process.env.GRAPH_BASE || 'https://graph.facebook.com'}/${V()}/${endpoint}`;
   const res = await fetch(method === 'GET' ? `${base}?${body}` : base, method === 'GET' ? {} : { method, body });
   const json = await res.json();
   if (json.error) throw new Error(json.error.error_user_msg || json.error.message);
@@ -67,6 +67,55 @@ async function postFB(acc, { file, caption, asReel }) {
   return json.id;
 }
 
+// tunggu container IG selesai diproses
+async function igWait(T, id) {
+  for (let i = 0; i < 180; i++) {
+    const { status_code, status } = await graph(T, 'GET', id, { fields: 'status_code,status' });
+    if (status_code === 'FINISHED') return;
+    if (status_code === 'ERROR' || status_code === 'EXPIRED') throw new Error(`IG: ${status}`);
+    await sleep(3000);
+  }
+  throw new Error('IG: proses media timeout');
+}
+
+// Feed 1 foto (IG hanya menerima JPEG lewat API)
+async function postIGImage(acc, { imageUrl, caption }) {
+  const IG = acc.ig_id, T = acc.token;
+  const q = await igQuota(acc);
+  if (q && q.used >= q.total) throw new Error(`kuota IG 24 jam habis (${q.used}/${q.total})`);
+  const ct = await graph(T, 'POST', `${IG}/media`, { image_url: imageUrl, caption });
+  await igWait(T, ct.id);
+  return (await graph(T, 'POST', `${IG}/media_publish`, { creation_id: ct.id })).id;
+}
+
+// Carousel 2–10 item, foto (JPEG) dan/atau video
+async function postIGCarousel(acc, { items, caption }) {
+  const IG = acc.ig_id, T = acc.token;
+  const q = await igQuota(acc);
+  if (q && q.used >= q.total) throw new Error(`kuota IG 24 jam habis (${q.used}/${q.total})`);
+  const children = [];
+  for (const it of items) {
+    const ch = await graph(T, 'POST', `${IG}/media`, it.kind === 'video'
+      ? { media_type: 'VIDEO', video_url: it.url, is_carousel_item: 'true' }
+      : { image_url: it.url, is_carousel_item: 'true' });
+    children.push(ch.id);
+  }
+  for (const id of children) await igWait(T, id);
+  const ct = await graph(T, 'POST', `${IG}/media`, { media_type: 'CAROUSEL', children: children.join(','), caption });
+  await igWait(T, ct.id);
+  return (await graph(T, 'POST', `${IG}/media_publish`, { creation_id: ct.id })).id;
+}
+
+// FB: 1 foto, atau beberapa foto dalam satu postingan (video di carousel dilewati)
+async function postFBPhotos(acc, { urls, caption }) {
+  const PAGE = acc.page_id, T = acc.token;
+  if (urls.length === 1) return (await graph(T, 'POST', `${PAGE}/photos`, { url: urls[0], message: caption })).post_id;
+  const ids = [];
+  for (const u of urls) ids.push((await graph(T, 'POST', `${PAGE}/photos`, { url: u, published: 'false' })).id);
+  const att = Object.fromEntries(ids.map((id, i) => [`attached_media[${i}]`, JSON.stringify({ media_fbid: id })]));
+  return (await graph(T, 'POST', `${PAGE}/feed`, { message: caption, ...att })).id;
+}
+
 // token Page → info Page + IG yang tertaut
 async function resolveAccount(token) {
   const page = await graph(token, 'GET', 'me', { fields: 'id,name,instagram_business_account{id,username}' });
@@ -74,4 +123,4 @@ async function resolveAccount(token) {
   return { page_id: page.id, page_name: page.name, ig_id: ig?.id || null, ig_username: ig?.username || null, token };
 }
 
-module.exports = { graph, postIG, postFB, igQuota, resolveAccount };
+module.exports = { graph, postIG, postFB, postIGImage, postIGCarousel, postFBPhotos, igQuota, resolveAccount };

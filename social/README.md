@@ -47,6 +47,11 @@ Caption TikTok otomatis dari caption IG (kalimat awal + hashtag + #fyp) kalau ko
 Pada jadwalnya dashboard mencoba **posting langsung (publik, dengan caption)**; selama app belum lolos audit TikTok (hanya boleh private) otomatis jatuh ke **draf/inbox** (caption disalin dari menu 🎵 TikTok).
 Sebelum app disetujui TikTok, gunakan mode Sandbox dan daftarkan akunmu sebagai target user.
 
+### Feed & Carousel
+**Jenis posting** di form: Reels (1 video), Feed (1 foto), Carousel (2–10 foto/video, urutan = urutan file dipilih).
+Foto untuk Instagram harus JPG (rasio 4:5 sampai 1.91:1). Facebook memposting foto saja (video di carousel dilewati).
+Butuh `PUBLIC_URL` (https) karena Meta mengambil file dari `/m/<kunci-acak>`.
+
 ### Banyak akun
 Klik **Kelola akun** → tempel **Page access token** (Graph API Explorer → `me/accounts` → `access_token` milik Page yang diinginkan) → **Tambah**.
 Nama Page dan IG yang tertaut terdeteksi otomatis. Pilih akun di dropdown **Akun** saat membuat posting.

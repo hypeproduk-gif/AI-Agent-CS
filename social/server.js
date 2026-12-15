@@ -11,7 +11,7 @@ if (fs.existsSync(ENV)) for (const l of fs.readFileSync(ENV, 'utf8').split('\n')
 }
 const express = require('express');
 const multer = require('multer');
-const { postIG, postFB, igQuota, resolveAccount } = require('./lib');
+const { postIG, postFB, postIGImage, postIGCarousel, postFBPhotos, igQuota, resolveAccount } = require('./lib');
 const tt = require('./tiktok');
 
 const PORT = Number(process.env.PORT || 8091);
@@ -59,6 +59,14 @@ app.set('trust proxy', true); // di belakang Caddy (HTTPS) supaya link cover mem
 // cover harus bisa diambil server Meta tanpa login → disajikan publik dengan nama acak
 app.use('/c', express.static(COVERS));
 // video publik dengan kunci acak, hanya dipakai sebagai cadangan video_url untuk IG
+// foto/video feed & carousel, publik dengan kunci acak (diambil server Meta)
+app.get('/m/:key', (req, res) => {
+  for (const p of posts) {
+    const m = p.media?.find((x) => x.key === req.params.key);
+    if (m) return res.sendFile(m.file);
+  }
+  res.status(404).end();
+});
 app.get('/v/:key.mp4', (req, res) => {
   const p = posts.find((x) => x.publicKey && x.publicKey === req.params.key);
   if (!p?.file) return res.status(404).end();
@@ -94,12 +102,13 @@ const upload = multer({
       : `${Date.now()}-${f.originalname.replace(/[^\w.-]/g, '_')}`),
   }),
   limits: { fileSize: 1024 * 1024 * 1024 },
-  fileFilter: (_, f, cb) => cb(null, f.fieldname === 'video' ? /^video\//.test(f.mimetype) : /^image\/(jpeg|png)$/.test(f.mimetype)),
+  fileFilter: (_, f, cb) => cb(null, f.fieldname === 'video' ? /^video\//.test(f.mimetype) : f.fieldname === 'media' ? /^(video\/|image\/(jpeg|png))/.test(f.mimetype) : /^image\/(jpeg|png)$/.test(f.mimetype)),
 });
 
 const view = (p) => {
   const a = findAcc(p.account);
-  return { ...p, file: undefined, coverFile: undefined, video: p.file ? `/media/${path.basename(p.file)}` : null, accountName: a ? (a.ig_username ? '@' + a.ig_username : a.page_name || 'Page ' + a.page_id) : p.account ? '(akun dihapus)' : 'TikTok' };
+  return { ...p, file: undefined, coverFile: undefined,
+    media: p.media?.map((m) => ({ kind: m.kind, name: m.name, url: `/m/${m.key}` })), video: p.file ? `/media/${path.basename(p.file)}` : null, accountName: a ? (a.ig_username ? '@' + a.ig_username : a.page_name || 'Page ' + a.page_id) : p.account ? '(akun dihapus)' : 'TikTok' };
 };
 
 const ttRedirect = (req) => `${PUBLIC_BASE || `${req.protocol}://${req.get('host')}`}/tiktok/callback`;
@@ -169,7 +178,46 @@ function directLink(u) {
   return u;
 }
 
-app.post('/api/posts', upload.fields([{ name: 'video', maxCount: 1 }, { name: 'cover_file', maxCount: 1 }]), (req, res) => {
+// Feed (1 foto) / Carousel (2–10 foto/video) untuk IG + FB
+function createFeedPost(req, res, type) {
+  const files = req.files?.media || [];
+  const cleanup = () => files.concat(req.files?.cover_file || [], req.files?.video || []).forEach((f) => fs.rm(f.path, () => {}));
+  const b = req.body;
+  const acc = accounts.find((a) => a.id === b.account);
+  if (!acc) { cleanup(); return res.status(400).json({ error: 'Pilih akun IG/FB dulu' }); }
+  if (type === 'image' && files.length !== 1) { cleanup(); return res.status(400).json({ error: 'Feed butuh tepat 1 foto' }); }
+  if (type === 'carousel' && (files.length < 2 || files.length > 10)) { cleanup(); return res.status(400).json({ error: 'Carousel butuh 2–10 file' }); }
+  if (type === 'image' && !/^image\//.test(files[0].mimetype)) { cleanup(); return res.status(400).json({ error: 'Feed hanya untuk foto (untuk video pakai Reels)' }); }
+  const targets = [b.ig === 'on' && acc.ig_id && 'ig', b.fb === 'on' && 'fb'].filter(Boolean);
+  if (!targets.length) { cleanup(); return res.status(400).json({ error: 'Pilih minimal IG atau FB' }); }
+  if (targets.includes('ig') && files.some((f) => f.mimetype === 'image/png')) { cleanup(); return res.status(400).json({ error: 'Instagram hanya menerima foto JPG. Simpan ulang foto PNG sebagai JPG.' }); }
+  if (!PUBLIC_BASE) { cleanup(); return res.status(400).json({ error: 'Isi PUBLIC_URL di .env dulu (dibutuhkan untuk feed/carousel)' }); }
+  const at = b.at ? new Date(`${b.at}:00+07:00`) : new Date();
+  if (isNaN(at)) { cleanup(); return res.status(400).json({ error: 'Jadwal tidak valid' }); }
+  for (const f of req.files?.cover_file || []) fs.rm(f.path, () => {});
+  const post = {
+    id: crypto.randomUUID().slice(0, 8),
+    type,
+    account: acc.id,
+    name: files.length > 1 ? `${files.length} file · ${files[0].originalname}` : files[0].originalname,
+    media: files.map((f) => ({
+      file: f.path, name: f.originalname, kind: /^video\//.test(f.mimetype) ? 'video' : 'image',
+      key: crypto.randomUUID() + (path.extname(f.originalname).toLowerCase() || (/^video/.test(f.mimetype) ? '.mp4' : '.jpg')),
+    })),
+    at: at.toISOString(),
+    caption: { ig: b.caption_ig || '', fb: b.caption_fb || b.caption_ig || '' },
+    status: Object.fromEntries(targets.map((t) => [t, { state: 'pending' }])),
+    created: new Date().toISOString(),
+  };
+  posts.push(post);
+  save(posts);
+  res.json(view(post));
+  tick();
+}
+
+app.post('/api/posts', upload.fields([{ name: 'video', maxCount: 1 }, { name: 'cover_file', maxCount: 1 }, { name: 'media', maxCount: 10 }]), (req, res) => {
+  const type = ['image', 'carousel'].includes(req.body.post_type) ? req.body.post_type : 'reel';
+  if (type !== 'reel') return createFeedPost(req, res, type);
   req.file = req.files?.video?.[0];
   const coverFile = req.files?.cover_file?.[0];
   if (!req.file) { if (coverFile) fs.rm(coverFile.path, () => {}); return res.status(400).json({ error: 'File video wajib diupload' }); }
@@ -287,6 +335,7 @@ app.delete('/api/posts/:id', (req, res) => {
   save(posts);
   if (p.file) fs.rm(p.file, { force: true }, () => {});
   if (p.coverFile) fs.rm(p.coverFile, { force: true }, () => {});
+  for (const m of p.media || []) fs.rm(m.file, { force: true }, () => {});
   res.json({ ok: true });
 });
 
@@ -304,7 +353,19 @@ async function tick() {
         try {
           const acc = accounts.find((a) => a.id === p.account);
           if (!acc) throw new Error('akun sudah dihapus');
-          if (plat === 'ig') {
+          if (p.type === 'image' || p.type === 'carousel') {
+            const items = p.media.map((m) => ({ kind: m.kind, url: `${PUBLIC_BASE}/m/${m.key}` }));
+            if (plat === 'ig') {
+              s.postId = p.type === 'image'
+                ? await postIGImage(acc, { imageUrl: items[0].url, caption: p.caption.ig })
+                : await postIGCarousel(acc, { items, caption: p.caption.ig });
+            } else {
+              const photos = items.filter((i) => i.kind === 'image').map((i) => i.url);
+              if (!photos.length) throw new Error('Facebook: carousel tanpa foto tidak didukung');
+              s.postId = await postFBPhotos(acc, { urls: photos, caption: p.caption.fb });
+              if (photos.length < items.length) s.note = 'video di carousel dilewati (FB hanya foto)';
+            }
+          } else if (plat === 'ig') {
             // urutan percobaan: upload langsung + cover → upload langsung tanpa cover → link video tanpa cover
             const link = PUBLIC_BASE && `${PUBLIC_BASE}/v/${(p.publicKey ||= crypto.randomUUID())}.mp4`;
             const tries = [
