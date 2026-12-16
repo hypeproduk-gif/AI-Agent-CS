@@ -225,12 +225,51 @@ def parse_bulk(raw: str, link: str) -> list:
     return items
 
 
+def _redirect_links(text: str) -> str:
+    """Ganti link Shopee dengan link pendek milik sendiri (halaman tanpa OG) supaya Threads tidak membuat kartu preview.
+    Aktif bila LINK_REDIRECT_BASE diisi di .env (mis. https://threads.filodigital.my.id/r)."""
+    base = os.getenv("LINK_REDIRECT_BASE", "").rstrip("/")
+    if not base or not text:
+        return text
+    import re, hashlib
+    f = ap.OUT / "links.json"
+    with QLOCK:
+        try:
+            m = json.loads(f.read_text())
+        except Exception:
+            m = {}
+        def sub(mo):
+            url = mo.group(0).rstrip(".,)")
+            tail = mo.group(0)[len(url):]
+            host = re.sub(r"^https?://", "", url).split("/")[0].lower()
+            if not (host.endswith("shopee.co.id") or host.endswith("shope.ee")):
+                return mo.group(0)
+            code = hashlib.sha1(url.encode()).hexdigest()[:7]
+            m[code] = url
+            return f"{base}/{code}{tail}"
+        out = re.sub(r"https?://\S+", sub, text)
+        f.write_text(json.dumps(m, ensure_ascii=False))
+    return out
+
+
+@app.get("/r/<code>")
+def link_redirect(code):
+    """Publik (tanpa login): alihkan ke link Shopee. Sengaja tanpa tag OG supaya tidak ada kartu preview."""
+    try:
+        url = json.loads((ap.OUT / "links.json").read_text()).get(code)
+    except Exception:
+        url = None
+    if not url:
+        return Response("Link tidak ditemukan", 404)
+    return Response("", 302, {"Location": url, "Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
+
+
 def q_post(item: dict):
     image_url = ""
     if item.get("image"):
         image_url = f"{os.environ['PUBLIC_BASE_URL'].rstrip('/')}/{item['image']}"
     try:
-        pid = ap.threads_post_with_reply(item["text"], item.get("reply", ""), image_url=image_url)
+        pid = ap.threads_post_with_reply(_redirect_links(item["text"]), _redirect_links(item.get("reply", "")), image_url=image_url)
         item.update(status="posted", post_id=pid, posted_ts=time.time(), posted_at=datetime.now(WIB).strftime("%d/%m %H:%M"))
     except Exception as e:
         traceback.print_exc()
