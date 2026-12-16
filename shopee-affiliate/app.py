@@ -261,6 +261,11 @@ def link_redirect(code):
         url = None
     if not url:
         return Response("Link tidak ditemukan", 404)
+    ua = (request.headers.get("User-Agent") or "").lower()
+    if any(b in ua for b in ("facebookexternalhit", "meta-externalagent", "meta-externalfetcher", "facebot")):
+        # crawler pembuat kartu preview: beri halaman kosong tanpa OG dan JANGAN ikuti ke Shopee
+        return Response("<!doctype html><meta name=robots content=noindex><title></title>", 200,
+                        {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store"})
     return Response("", 302, {"Location": url, "Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
 
 
