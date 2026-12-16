@@ -1,14 +1,12 @@
 # 30 Utas Threads (siap upload ke antrean)
 
-Ganti `[LINK]` di utas 4 dengan link affiliate kamu. Gambar hanya untuk utas 1.
-
-Status gambar: utas 1-6 sudah ada di folder `gambar/`. Utas 7-30 belum dibuat, prompt-nya ada di `prompt_gambar_belum_dibuat.md`.
+Ganti `[LINK]` di utas 4 dengan link affiliate kamu. Gambar hanya untuk utas 1. Gambar utas 1-6 rasio 4:5, utas 7-30 rasio 9:16 (2160x3840).
 
 
 ---
 
 ## 1. Kopi pernah dilarang di Mekkah
-*Niche: Kopi & Teh | Produk: French press | Gambar utas 1: gambar/utas01.png*
+*Jadwal: 2026-12-17 19:30 WIB | Niche: Kopi & Teh | Produk: French press | Gambar utas 1: gambar/utas01.png*
 
 
 **Utas 1/4**
@@ -38,7 +36,7 @@ Izin ya, ini link affiliate French press kalau mau seduh kopi sendiri di rumah: 
 ---
 
 ## 2. Kopi dan Paus (legenda)
-*Niche: Kopi & Teh | Produk: Biji kopi | Gambar utas 1: gambar/utas02.png*
+*Jadwal: 2026-12-18 19:30 WIB | Niche: Kopi & Teh | Produk: Biji kopi | Gambar utas 1: gambar/utas02.png*
 
 
 **Utas 1/4**
@@ -68,7 +66,7 @@ Izin ya, ini link affiliate biji kopinya kalau mau coba: [LINK]
 ---
 
 ## 3. Filter kopi kertas dari seorang ibu rumah tangga
-*Niche: Kopi & Teh | Produk: V60 dan kertas filter | Gambar utas 1: gambar/utas03.png*
+*Jadwal: 2026-12-19 19:30 WIB | Niche: Kopi & Teh | Produk: V60 dan kertas filter | Gambar utas 1: gambar/utas03.png*
 
 
 **Utas 1/4**
@@ -98,7 +96,7 @@ Izin ya, ini link affiliate V60 dan kertas filternya: [LINK]
 ---
 
 ## 4. Dulu orang tidur dua kali semalam
-*Niche: Tidur & Kesehatan | Produk: Lampu tidur hangat | Gambar utas 1: gambar/utas04.png*
+*Jadwal: 2026-12-20 19:30 WIB | Niche: Tidur & Kesehatan | Produk: Lampu tidur hangat | Gambar utas 1: gambar/utas04.png*
 
 
 **Utas 1/4**
@@ -128,7 +126,7 @@ Izin ya, ini link affiliate lampu tidur hangat yang tidak menyilaukan: [LINK]
 ---
 
 ## 5. Remaja yang tidak tidur 11 hari
-*Niche: Tidur & Kesehatan | Produk: Eye mask | Gambar utas 1: gambar/utas05.png*
+*Jadwal: 2026-12-21 19:30 WIB | Niche: Tidur & Kesehatan | Produk: Eye mask | Gambar utas 1: gambar/utas05.png*
 
 
 **Utas 1/4**
@@ -158,7 +156,7 @@ Izin ya, ini link affiliate eye mask supaya tidurmu lebih gelap dan nyenyak: [LI
 ---
 
 ## 6. Lavender dan pemandian Romawi
-*Niche: Tidur & Kesehatan | Produk: Diffuser dan minyak lavender | Gambar utas 1: gambar/utas06.png*
+*Jadwal: 2026-12-22 19:30 WIB | Niche: Tidur & Kesehatan | Produk: Diffuser dan minyak lavender | Gambar utas 1: gambar/utas06.png*
 
 
 **Utas 1/4**
@@ -188,7 +186,7 @@ Izin ya, ini link affiliate diffuser dan minyak lavender: [LINK]
 ---
 
 ## 7. SPF lahir dari kulit yang terbakar
-*Niche: Skincare | Produk: Sunscreen | Gambar utas 1: BELUM DIBUAT*
+*Jadwal: 2026-12-23 19:30 WIB | Niche: Skincare | Produk: Sunscreen | Gambar utas 1: gambar/utas07.jpg*
 
 
 **Utas 1/4**
@@ -218,7 +216,7 @@ Izin ya, ini link affiliate sunscreen yang cocok untuk pemakaian harian: [LINK]
 ---
 
 ## 8. Lipstik tertua dari batu permata
-*Niche: Skincare | Produk: Lip balm atau lipstik | Gambar utas 1: BELUM DIBUAT*
+*Jadwal: 2026-12-24 19:30 WIB | Niche: Skincare | Produk: Lip balm atau lipstik | Gambar utas 1: gambar/utas08.jpg*
 
 
 **Utas 1/4**
@@ -248,7 +246,7 @@ Izin ya, ini link affiliate lipstik dan lip balm pilihan: [LINK]
 ---
 
 ## 9. Kulit kita ganti baru tiap sebulan
-*Niche: Skincare | Produk: Serum atau exfoliant ringan | Gambar utas 1: BELUM DIBUAT*
+*Jadwal: 2026-12-25 19:30 WIB | Niche: Skincare | Produk: Serum atau exfoliant ringan | Gambar utas 1: gambar/utas09.jpg*
 
 
 **Utas 1/4**
@@ -278,7 +276,7 @@ Izin ya, ini link affiliate serum dan exfoliant ringan yang bisa dicoba: [LINK]
 ---
 
 ## 10. Air fryer lahir dari ingin gorengan sehat
-*Niche: Dapur & Makanan | Produk: Air fryer | Gambar utas 1: BELUM DIBUAT*
+*Jadwal: 2026-12-26 19:30 WIB | Niche: Dapur & Makanan | Produk: Air fryer | Gambar utas 1: gambar/utas10.jpg*
 
 
 **Utas 1/4**
@@ -308,7 +306,7 @@ Izin ya, ini link affiliate air fryer yang bisa kamu lihat: [LINK]
 ---
 
 ## 11. Rice cooker otomatis pertama dari Jepang
-*Niche: Dapur & Makanan | Produk: Rice cooker | Gambar utas 1: BELUM DIBUAT*
+*Jadwal: 2026-12-27 19:30 WIB | Niche: Dapur & Makanan | Produk: Rice cooker | Gambar utas 1: gambar/utas11.jpg*
 
 
 **Utas 1/4**
@@ -338,7 +336,7 @@ Izin ya, ini link affiliate rice cooker yang bisa kamu cek: [LINK]
 ---
 
 ## 12. Teflon ditemukan tanpa sengaja
-*Niche: Dapur & Makanan | Produk: Wajan anti lengket | Gambar utas 1: BELUM DIBUAT*
+*Jadwal: 2026-12-28 19:30 WIB | Niche: Dapur & Makanan | Produk: Wajan anti lengket | Gambar utas 1: gambar/utas12.jpg*
 
 
 **Utas 1/4**
@@ -368,7 +366,7 @@ Izin ya, ini link affiliate wajan anti lengket yang bisa dicek: [LINK]
 ---
 
 ## 13. Perpustakaan Alexandria
-*Niche: Sejarah & Buku | Produk: Buku sejarah dunia | Gambar utas 1: BELUM DIBUAT*
+*Jadwal: 2026-12-29 19:30 WIB | Niche: Sejarah & Buku | Produk: Buku sejarah dunia | Gambar utas 1: gambar/utas13.jpg*
 
 
 **Utas 1/4**
@@ -398,7 +396,7 @@ Izin ya, ini link affiliate buku sejarah dunia yang bisa dibaca: [LINK]
 ---
 
 ## 14. Mesin cetak Gutenberg
-*Niche: Sejarah & Buku | Produk: Buku atau e-reader | Gambar utas 1: BELUM DIBUAT*
+*Jadwal: 2026-12-30 19:30 WIB | Niche: Sejarah & Buku | Produk: Buku atau e-reader | Gambar utas 1: gambar/utas14.jpg*
 
 
 **Utas 1/4**
@@ -428,7 +426,7 @@ Izin ya, ini link affiliate buku dan e-reader yang bisa kamu lihat: [LINK]
 ---
 
 ## 15. Pulau Run ditukar dengan Manhattan
-*Niche: Sejarah & Buku | Produk: Buku sejarah rempah atau pala | Gambar utas 1: BELUM DIBUAT*
+*Jadwal: 2026-12-31 19:30 WIB | Niche: Sejarah & Buku | Produk: Buku sejarah rempah atau pala | Gambar utas 1: gambar/utas15.jpg*
 
 
 **Utas 1/4**
@@ -458,7 +456,7 @@ Izin ya, ini link affiliate buku sejarah rempah dan pala utuh: [LINK]
 ---
 
 ## 16. Tulip mania
-*Niche: Uang & Finansial | Produk: Buku investasi | Gambar utas 1: BELUM DIBUAT*
+*Jadwal: 2027-01-01 19:30 WIB | Niche: Uang & Finansial | Produk: Buku investasi | Gambar utas 1: gambar/utas16.jpg*
 
 
 **Utas 1/4**
@@ -488,7 +486,7 @@ Izin ya, ini link affiliate buku investasi yang bisa dibaca: [LINK]
 ---
 
 ## 17. Uang kertas pertama di dunia
-*Niche: Uang & Finansial | Produk: Planner anggaran | Gambar utas 1: BELUM DIBUAT*
+*Jadwal: 2027-01-02 19:30 WIB | Niche: Uang & Finansial | Produk: Planner anggaran | Gambar utas 1: gambar/utas17.jpg*
 
 
 **Utas 1/4**
@@ -518,7 +516,7 @@ Izin ya, ini link affiliate planner anggaran untuk mencatat keuanganmu: [LINK]
 ---
 
 ## 18. Pomodoro dari timer tomat
-*Niche: Produktivitas | Produk: Timer pomodoro | Gambar utas 1: BELUM DIBUAT*
+*Jadwal: 2027-01-03 19:30 WIB | Niche: Produktivitas | Produk: Timer pomodoro | Gambar utas 1: gambar/utas18.jpg*
 
 
 **Utas 1/4**
@@ -548,7 +546,7 @@ Izin ya, ini link affiliate timer pomodoro yang lucu dan fungsional: [LINK]
 ---
 
 ## 19. Jadwal harian Benjamin Franklin
-*Niche: Produktivitas | Produk: Jurnal atau planner | Gambar utas 1: BELUM DIBUAT*
+*Jadwal: 2027-01-04 19:30 WIB | Niche: Produktivitas | Produk: Jurnal atau planner | Gambar utas 1: gambar/utas19.jpg*
 
 
 **Utas 1/4**
@@ -578,7 +576,7 @@ Izin ya, ini link affiliate jurnal dan planner yang bisa dicoba: [LINK]
 ---
 
 ## 20. Asal usul 8 jam kerja
-*Niche: Produktivitas | Produk: Lampu meja atau headphone peredam bising | Gambar utas 1: BELUM DIBUAT*
+*Jadwal: 2027-01-05 19:30 WIB | Niche: Produktivitas | Produk: Lampu meja atau headphone peredam bising | Gambar utas 1: gambar/utas20.jpg*
 
 
 **Utas 1/4**
@@ -608,7 +606,7 @@ Izin ya, ini link affiliate lampu meja dan headphone untuk menemani fokusmu: [LI
 ---
 
 ## 21. Legenda lari maraton
-*Niche: Fitness | Produk: Sepatu lari atau botol minum | Gambar utas 1: BELUM DIBUAT*
+*Jadwal: 2027-01-06 19:30 WIB | Niche: Fitness | Produk: Sepatu lari atau botol minum | Gambar utas 1: gambar/utas21.jpg*
 
 
 **Utas 1/4**
@@ -638,7 +636,7 @@ Izin ya, ini link affiliate sepatu lari dan botol minum untukmu: [LINK]
 ---
 
 ## 22. Dumbbell dari Yunani kuno
-*Niche: Fitness | Produk: Dumbbell atau resistance band | Gambar utas 1: BELUM DIBUAT*
+*Jadwal: 2027-01-07 19:30 WIB | Niche: Fitness | Produk: Dumbbell atau resistance band | Gambar utas 1: gambar/utas22.jpg*
 
 
 **Utas 1/4**
@@ -668,7 +666,7 @@ Izin ya, ini link affiliate dumbbell dan resistance band untuk latihan di rumah:
 ---
 
 ## 23. Lampu pijar dan malam yang berubah
-*Niche: Rumah & Interior | Produk: Lampu meja hangat | Gambar utas 1: BELUM DIBUAT*
+*Jadwal: 2027-01-08 19:30 WIB | Niche: Rumah & Interior | Produk: Lampu meja hangat | Gambar utas 1: gambar/utas23.jpg*
 
 
 **Utas 1/4**
@@ -698,7 +696,7 @@ Izin ya, ini link affiliate lampu meja hangat untuk ruanganmu: [LINK]
 ---
 
 ## 24. Lilin dari lemak hewan
-*Niche: Rumah & Interior | Produk: Lilin aromaterapi | Gambar utas 1: BELUM DIBUAT*
+*Jadwal: 2027-01-09 19:30 WIB | Niche: Rumah & Interior | Produk: Lilin aromaterapi | Gambar utas 1: gambar/utas24.jpg*
 
 
 **Utas 1/4**
@@ -728,7 +726,7 @@ Izin ya, ini link affiliate lilin aromaterapi pilihan: [LINK]
 ---
 
 ## 25. Kucing di Mesir kuno
-*Niche: Hewan & Anak | Produk: Mainan kucing atau cat tree | Gambar utas 1: BELUM DIBUAT*
+*Jadwal: 2027-01-10 19:30 WIB | Niche: Hewan & Anak | Produk: Mainan kucing atau cat tree | Gambar utas 1: gambar/utas25.jpg*
 
 
 **Utas 1/4**
@@ -758,7 +756,7 @@ Izin ya, ini link affiliate mainan kucing dan cat tree untuk si bulu: [LINK]
 ---
 
 ## 26. Otak anak membentuk jutaan koneksi
-*Niche: Hewan & Anak | Produk: Buku anak atau mainan edukasi | Gambar utas 1: BELUM DIBUAT*
+*Jadwal: 2027-01-11 19:30 WIB | Niche: Hewan & Anak | Produk: Buku anak atau mainan edukasi | Gambar utas 1: gambar/utas26.jpg*
 
 
 **Utas 1/4**
@@ -788,7 +786,7 @@ Izin ya, ini link affiliate buku anak dan mainan edukasi: [LINK]
 ---
 
 ## 27. Koper roda baru ada di tahun 1970-an
-*Niche: Travel | Produk: Koper | Gambar utas 1: BELUM DIBUAT*
+*Jadwal: 2027-01-12 19:30 WIB | Niche: Travel | Produk: Koper | Gambar utas 1: gambar/utas27.jpg*
 
 
 **Utas 1/4**
@@ -818,7 +816,7 @@ Izin ya, ini link affiliate koper untuk perjalananmu: [LINK]
 ---
 
 ## 28. Walkman lahir dari keinginan dengar opera
-*Niche: Gadget | Produk: Earphone atau headphone | Gambar utas 1: BELUM DIBUAT*
+*Jadwal: 2027-01-13 19:30 WIB | Niche: Gadget | Produk: Earphone atau headphone | Gambar utas 1: gambar/utas28.jpg*
 
 
 **Utas 1/4**
@@ -848,7 +846,7 @@ Izin ya, ini link affiliate earphone dan headphone pilihan: [LINK]
 ---
 
 ## 29. Jam tangan lahir dari seorang pilot
-*Niche: Gadget | Produk: Jam tangan atau smartwatch | Gambar utas 1: BELUM DIBUAT*
+*Jadwal: 2027-01-14 19:30 WIB | Niche: Gadget | Produk: Jam tangan atau smartwatch | Gambar utas 1: gambar/utas29.jpg*
 
 
 **Utas 1/4**
@@ -878,7 +876,7 @@ Izin ya, ini link affiliate jam tangan dan smartwatch yang bisa dilihat: [LINK]
 ---
 
 ## 30. Daun teh yang jatuh ke air rebus (legenda)
-*Niche: Kopi & Teh | Produk: Teko dan teh | Gambar utas 1: BELUM DIBUAT*
+*Jadwal: 2027-01-15 19:30 WIB | Niche: Kopi & Teh | Produk: Teko dan teh | Gambar utas 1: gambar/utas30.jpg*
 
 
 **Utas 1/4**
