@@ -2,7 +2,8 @@
 
 Jalankan: python app.py   (default port 8090, login pakai APP_PASSWORD di .env)
 """
-import json, os, re, shutil, threading, time, traceback
+import json
+import re, os, re, shutil, threading, time, traceback
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 from pathlib import Path
@@ -274,16 +275,21 @@ def q_post(item: dict):
     if item.get("image"):
         image_url = f"{os.environ['PUBLIC_BASE_URL'].rstrip('/')}/{item['image']}"
     try:
-        pid = ap.threads_post_with_reply(_redirect_links(item["text"]), _redirect_links(item.get("reply", "")), image_url=image_url)
+        pid = ap.threads_post_with_reply(_redirect_links(item["text"]), _redirect_links(item.get("reply", "")), image_url=image_url, parts=item.get("parts") or [])
         item.update(status="posted", post_id=pid, posted_ts=time.time(), posted_at=datetime.now(WIB).strftime("%d/%m %H:%M"))
     except Exception as e:
         traceback.print_exc()
         item.update(status="error", error=str(e)[:300])
 
 
+def _ready(it: dict) -> bool:
+    """Item yang membutuhkan gambar (image_ref) belum siap tayang sebelum gambarnya diunggah."""
+    return not it.get("image_ref") or bool(it.get("image"))
+
+
 def q_next_pending(items: list):
     """Selang-seling: kalau postingan terakhir berlink, utamakan obrolan (tanpa link), dan sebaliknya."""
-    pending = [i for i in items if i["status"] == "pending" and not i.get("at")]
+    pending = [i for i in items if i["status"] == "pending" and not i.get("at") and _ready(i)]
     if not pending:
         return None
     if os.getenv("THREADS_ORDER", "alternate").lower() == "fifo":
@@ -363,6 +369,8 @@ def scheduler():
                         it["at"] = ""  # jadwal terlewat: ikut antrean slot biasa
                         changed = True
                         continue
+                    if not _ready(it):
+                        continue  # gambar belum diunggah: tahan, jangan tayang setengah jadi
                     q_post(it)
                     changed = True
                     break
@@ -389,7 +397,8 @@ def threads_page():
                            ready=bool(os.getenv("THREADS_TOKEN")),
                            pending=sum(i["status"] == "pending" for i in items),
                            scheduled=sum(i["status"] == "pending" and bool(i.get("at")) for i in items),
-                           posted=sum(i["status"] == "posted" for i in items))
+                           posted=sum(i["status"] == "posted" for i in items),
+                           missing_images=sum(i["status"] == "pending" and not _ready(i) for i in items))
 
 
 @app.post("/threads/add")
@@ -412,10 +421,38 @@ def threads_add():
     return redirect(url_for("threads_page"))
 
 
+def _save_images(files) -> dict:
+    """Simpan gambar unggahan ke folder publik; kembalikan {nama_asli_lowercase: nama_tersimpan}."""
+    out = {}
+    PUB.mkdir(parents=True, exist_ok=True)
+    for n, f in enumerate(files):
+        if not f or not f.filename:
+            continue
+        base = Path(f.filename).name
+        suffix = Path(base).suffix.lower() or ".jpg"
+        saved = f"th-{int(time.time())}-{n}-{re.sub(r'[^a-z0-9]+', '', Path(base).stem.lower())[:20]}{suffix}"
+        f.save(PUB / saved)
+        out[base.lower()] = saved
+    return out
+
+
+def _match_images(items: list, saved: dict) -> int:
+    n = 0
+    for it in items:
+        ref = (it.get("image_ref") or "").lower()
+        if ref and not it.get("image") and ref in saved:
+            it["image"] = saved[ref]
+            n += 1
+    return n
+
+
 @app.post("/threads/upload-csv")
 @login_required
 def threads_upload_csv():
-    """CSV dengan header (teks/teks_post, komentar/reply_pertama, jadwal_wib opsional) atau tanpa header (kolom 1 = teks, kolom 2 = komentar)."""
+    """CSV postingan. Kolom dikenali lewat judul:
+    teks_post/teks (wajib) atau utas_1 (+ utas_2, utas_3, ... = utas), reply_pertama/komentar, jadwal_wib,
+    gambar_utas1/gambar (nama file gambar), judul, produk_shopee/produk, utas_4_TEMPEL_MANUAL (hanya disimpan sebagai pengingat).
+    Tanpa judul kolom: kolom 1 = teks, kolom 2 = komentar. Gambar boleh diunggah bersamaan (cocok dengan nama file)."""
     import csv, io
     f = request.files.get("csv")
     if not f or not f.filename:
@@ -426,33 +463,65 @@ def threads_upload_csv():
     except csv.Error:
         dialect = csv.excel
     rows = [r for r in csv.reader(io.StringIO(raw), dialect) if r]
-    T, R, A = ("teks_post", "teks", "text", "postingan", "isi"), ("reply_pertama", "komentar", "reply"), ("jadwal_wib", "jadwal")
-    ti, ri, ai = 0, 1, None
     head = [c.strip().lower() for c in rows[0]] if rows else []
-    if any(c in T for c in head):
-        ti = next(i for i, c in enumerate(head) if c in T)
-        ri = next((i for i, c in enumerate(head) if c in R), None)
-        ai = next((i for i, c in enumerate(head) if c in A), None)
+    TEXT, REPLY, AT = ("teks_post", "teks", "text", "postingan", "isi", "utas_1"), ("reply_pertama", "komentar", "reply"), ("jadwal_wib", "jadwal")
+    has_head = any(c in TEXT for c in head)
+    col = lambda names: next((i for i, c in enumerate(head) if c in names), None)
+    if has_head:
+        ti, ri, ai = col(TEXT), col(REPLY), col(AT)
+        ii, ji, pi = col(("gambar_utas1", "gambar", "image")), col(("judul", "title")), col(("produk_shopee", "produk"))
+        part_cols = sorted((int(m.group(1)), i) for i, c in enumerate(head) if (m := re.fullmatch(r"utas_(\d+)", c)) and int(m.group(1)) > 1)
+        part_cols = [i for _, i in part_cols]
+        mi = next((i for i, c in enumerate(head) if c.startswith("utas_") and "manual" in c), None)
+        part_cols = [i for i in part_cols if i != mi]
         rows = rows[1:]
+    else:
+        ti, ri, ai, ii, ji, pi, mi, part_cols = 0, 1, None, None, None, None, None, []
+    g = lambda r, i: r[i].strip() if i is not None and len(r) > i else ""
     new = []
     for r in rows:
-        text = r[ti].strip() if len(r) > ti else ""
+        text = g(r, ti)
         if not text:
             continue
-        reply = r[ri].strip() if ri is not None and len(r) > ri else ""
         at = ""
-        if ai is not None and len(r) > ai and r[ai].strip():
+        if g(r, ai):
             try:
-                at = datetime.strptime(r[ai].strip(), "%Y-%m-%d %H:%M").strftime("%Y-%m-%d %H:%M")
+                at = datetime.strptime(g(r, ai), "%Y-%m-%d %H:%M").strftime("%Y-%m-%d %H:%M")
             except ValueError:
                 at = ""
-        new.append({"text": text, "reply": reply, "at": at})
+        it = {"text": text, "reply": g(r, ri), "at": at}
+        parts = [g(r, i) for i in part_cols if g(r, i)]
+        if parts:
+            it["parts"] = parts
+        if g(r, ii):
+            it["image_ref"] = Path(g(r, ii)).name
+        if g(r, ji):
+            it["title"] = g(r, ji)
+        if g(r, pi):
+            it["product"] = g(r, pi)
+        if g(r, mi):
+            it["manual"] = g(r, mi)
+        new.append(it)
+    saved = _save_images(request.files.getlist("images"))
     batch = str(time.time())
     with QLOCK:
         items = q_load()
-        for it in new:
-            items.append({**it, "image": "", "status": "pending", "batch": batch,
-                          "added": datetime.now(WIB).strftime("%d/%m %H:%M")})
+        add = [{**it, "image": "", "status": "pending", "batch": batch,
+                "added": datetime.now(WIB).strftime("%d/%m %H:%M")} for it in new]
+        _match_images(add, saved)
+        items.extend(add)
+        q_save(items)
+    return redirect(url_for("threads_page"))
+
+
+@app.post("/threads/upload-images")
+@login_required
+def threads_upload_images():
+    """Unggah gambar belakangan: dicocokkan dengan nama file (image_ref) pada postingan yang menunggu."""
+    saved = _save_images(request.files.getlist("images"))
+    with QLOCK:
+        items = q_load()
+        _match_images([i for i in items if i["status"] == "pending"], saved)
         q_save(items)
     return redirect(url_for("threads_page"))
 

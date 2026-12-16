@@ -221,7 +221,7 @@ def split_text(text: str, limit: int = 500) -> list:
     return chunks
 
 
-def threads_post_with_reply(text: str, reply: str, image_url: str = "", video_url: str = "") -> str:
+def threads_post_with_reply(text: str, reply: str, image_url: str = "", video_url: str = "", parts: list = None) -> str:
     """Posting utama, lalu balasan sendiri berisi link agar postingan utama tidak terlihat seperti iklan."""
     if video_url:
         data = {"media_type": "VIDEO", "video_url": video_url}
@@ -234,6 +234,9 @@ def threads_post_with_reply(text: str, reply: str, image_url: str = "", video_ur
     last = post_id
     for c in chunks[1:]:  # teks > 500 karakter: lanjutan jadi balasan beruntun (utas), tidak dipotong
         last = threads_publish({"media_type": "TEXT", "text": c, "reply_to_id": last})
+    for part in (parts or []):  # utas 2, 3, ...: balasan beruntun dari akun sendiri
+        for c in split_text(part):
+            last = threads_publish({"media_type": "TEXT", "text": c, "reply_to_id": last})
     if reply:
         threads_publish({"media_type": "TEXT", "text": reply[:500], "reply_to_id": last})
     return post_id

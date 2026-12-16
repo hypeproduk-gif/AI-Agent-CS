@@ -3,7 +3,7 @@
 <style>
 .hero{padding:22px 22px 18px;background:#000;color:#fff;border-radius:18px;margin-bottom:16px}
 .hero h1{margin:0 0 6px;font-size:26px;letter-spacing:-.02em}.hero p{margin:0;color:#b8b8bd;font-size:14.5px;max-width:56ch}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:16px}
 .stat{background:#161618;border:1px solid #2a2a2e;border-radius:12px;padding:10px 12px}.stat b{display:block;font-size:20px;line-height:1.1}.stat span{font-size:12px;color:#9a9aa0}
 .pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.pills span{font-size:12.5px;border:1px solid #333;border-radius:99px;padding:4px 10px;color:#d6d6da}
 .dl{font-size:13px;margin:8px 0 0;display:block}
@@ -16,6 +16,7 @@ details.card>summary{cursor:pointer;font-weight:600}
     <div class="stat"><b>{{ pending }}</b><span>menunggu</span></div>
     <div class="stat"><b>{{ scheduled }}</b><span>berjadwal</span></div>
     <div class="stat"><b>{{ posted }}</b><span>sudah tayang</span></div>
+    <div class="stat"><b>{{ missing_images }}</b><span>gambar kurang</span></div>
     <div class="stat"><b>{% if paused %}⏸{% else %}▶️{% endif %}</b><span>{% if paused %}dijeda{% else %}aktif{% endif %}</span></div>
   </div>
   <div class="pills"><span>🕒 jam tayang per postingan</span><span>🧵 utas otomatis &gt; 500 karakter</span><span>🔗 link di komentar</span>{% if times %}<span>slot cadangan: {{ times|join(", ") }}</span>{% endif %}</div>
@@ -28,8 +29,15 @@ details.card>summary{cursor:pointer;font-weight:600}
 <form class="card" method="post" action="/threads/upload-csv" enctype="multipart/form-data" onsubmit="this.classList.add('busy')">
   <label for="csv">Upload massal (CSV) <small>pakai judul kolom <code>teks_post</code> (atau <code>teks</code>), <code>reply_pertama</code> (atau <code>komentar</code>, opsional), dan <code>jadwal_wib</code> (opsional, format <code>2026-12-03 07:00</code>). Baris berjadwal tayang pada jamnya sendiri; yang tanpa jadwal ikut slot harian. Tanpa judul kolom: kolom 1 = teks, kolom 2 = komentar.</small></label>
   <input type="file" id="csv" name="csv" accept=".csv,text/csv" required>
+  <label for="imgs" style="margin-top:10px">Gambar <small>opsional, bisa pilih banyak sekaligus. Dicocokkan dengan kolom <code>gambar_utas1</code> lewat nama file (mis. <code>utas01.png</code>).</small></label>
+  <input type="file" id="imgs" name="images" accept="image/*" multiple>
   <a class="dl" href="/threads/contoh.csv">⬇️ Unduh contoh CSV</a>
   <button>Upload CSV ke antrean</button>
+</form>
+<form class="card" method="post" action="/threads/upload-images" enctype="multipart/form-data" onsubmit="this.classList.add('busy')">
+  <label for="imgs2">Unggah gambar menyusul <small>cocokkan otomatis dengan nama file di kolom <code>gambar_utas1</code> pada postingan yang menunggu.</small></label>
+  <input type="file" id="imgs2" name="images" accept="image/*" multiple required>
+  <button>Unggah gambar</button>
 </form>
 <details class="card"><summary>✍️ Tempel teks manual (tanpa CSV)</summary>
 <form method="post" action="/threads/add" enctype="multipart/form-data" onsubmit="this.classList.add('busy')">
@@ -47,7 +55,11 @@ details.card>summary{cursor:pointer;font-weight:600}
 {% for i, it in items %}
 <div class="card">
   <p class="st">#{{ i + 1 }} · {% if it.status == "pending" %}⏳ menunggu{% if it.at %} · 🕒 {{ it.at[8:10] }}/{{ it.at[5:7] }} {{ it.at[11:] }}{% endif %}{% elif it.status == "posted" %}✅ terposting {{ it.posted_at }}{% else %}❌ {{ it.error }}{% endif %}{% if it.reply %} · 🔗 jualan{% else %} · 💬 obrolan{% endif %}{% if it.image %} · 🖼 foto{% endif %}</p>
+  {% if it.title %}<p style="margin:0 0 6px"><b>{{ it.title }}</b>{% if it.product %} <span class="st">· {{ it.product }}</span>{% endif %}</p>{% endif %}
+  {% if it.image_ref and not it.image and it.status == "pending" %}<p class="st">⚠️ Gambar <code>{{ it.image_ref }}</code> belum diunggah. Postingan ditahan sampai gambarnya ada.</p>{% endif %}
   <div style="white-space:pre-wrap">{{ it.text }}</div>
+  {% for pt in it.parts or [] %}<div style="white-space:pre-wrap;margin-top:8px;padding-left:10px;border-left:3px solid var(--line)"><span class="st">Utas {{ loop.index + 1 }}</span><br>{{ pt }}</div>{% endfor %}
+  {% if it.manual %}<details style="margin-top:8px"><summary class="st">📌 Utas terakhir: tempel manual setelah tayang</summary><div style="white-space:pre-wrap;margin-top:6px">{{ it.manual }}</div></details>{% endif %}
   {% if it.reply %}<p class="st">💬 {{ it.reply }}</p>{% endif %}
   {% if it.image %}<img src="/media/{{ it.image }}" alt="" style="max-height:220px;width:auto;margin-top:8px">{% endif %}
   {% if it.status != "posted" %}
