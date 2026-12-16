@@ -330,7 +330,7 @@ def cleanup_posted(days: float = 3):
         items = q_load()
         keep = []
         for it in items:
-            if it.get("status") == "posted" and it.get("posted_ts", 0) < cutoff:
+            if it.get("status") == "posted" and it.get("posted_ts", 0) < cutoff and not (it.get("manual") and not it.get("manual_done") and it.get("posted_ts", 0) > time.time() - 14 * 86400):
                 if it.get("image"):
                     (PUB / it["image"]).unlink(missing_ok=True)
             else:
@@ -602,7 +602,9 @@ def threads_action(i, action):
         items = q_load()
         if not 0 <= i < len(items):
             abort(404)
-        if action == "delete":
+        if action == "manual-done":
+            items[i]["manual_done"] = True
+        elif action == "delete":
             items.pop(i)
         elif action == "now":
             q_post(items[i])

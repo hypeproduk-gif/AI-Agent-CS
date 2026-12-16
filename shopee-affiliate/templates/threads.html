@@ -59,7 +59,14 @@ details.card>summary{cursor:pointer;font-weight:600}
   {% if it.image_ref and not it.image and it.status == "pending" %}<p class="st">⚠️ Gambar <code>{{ it.image_ref }}</code> belum diunggah. Postingan ditahan sampai gambarnya ada.</p>{% endif %}
   <div style="white-space:pre-wrap">{{ it.text }}</div>
   {% for pt in it.parts or [] %}<div style="white-space:pre-wrap;margin-top:8px;padding-left:10px;border-left:3px solid var(--line)"><span class="st">Utas {{ loop.index + 1 }}</span><br>{{ pt }}</div>{% endfor %}
-  {% if it.manual %}<details style="margin-top:8px"><summary class="st">📌 Utas terakhir: tempel manual setelah tayang</summary><div style="white-space:pre-wrap;margin-top:6px">{{ it.manual }}</div></details>{% endif %}
+  {% if it.manual %}<div style="margin-top:10px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px">
+    <span class="st">📌 Utas terakhir · tempel manual{% if it.manual_done %} · ✔️ sudah ditempel{% endif %}</span>
+    <div id="m{{ i }}" style="white-space:pre-wrap;margin-top:6px">{{ it.manual }}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <button type="button" onclick="copyM({{ i }},this)" style="width:auto;margin:0;padding:6px 12px">Salin</button>
+      {% if it.status == "posted" and not it.manual_done %}<form method="post" action="/threads/{{ i }}/manual-done" style="margin:0"><button style="width:auto;margin:0;padding:6px 12px;background:var(--mute)">✔️ Sudah ditempel</button></form>{% endif %}
+    </div>
+  </div>{% endif %}
   {% if it.reply %}<p class="st">💬 {{ it.reply }}</p>{% endif %}
   {% if it.image %}<img src="/media/{{ it.image }}" alt="" style="max-height:220px;width:auto;margin-top:8px">{% endif %}
   {% if it.status != "posted" %}
@@ -75,4 +82,8 @@ details.card>summary{cursor:pointer;font-weight:600}
   </div>{% endif %}
 </div>
 {% else %}<p class="st">Antrean kosong.</p>{% endfor %}
-{% endblock %}
+<script>
+function copyM(i,b){var t=document.getElementById('m'+i).innerText;
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent='Tersalin'},function(){var r=document.createRange();r.selectNodeContents(document.getElementById('m'+i));var s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Pilih lalu salin manual'});
+  setTimeout(function(){b.textContent='Salin'},2000)}
+</script>{% endblock %}
