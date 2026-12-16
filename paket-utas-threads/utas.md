@@ -1,6 +1,6 @@
 # 30 Utas Threads (siap upload ke antrean)
 
-Ganti `[LINK]` di utas 4 dengan link affiliate kamu. Gambar hanya untuk utas 1. Gambar utas 1-6 rasio 4:5, utas 7-30 rasio 9:16 (2160x3840).
+Ganti `[LINK]` di utas 4 dengan link affiliate kamu. Gambar hanya untuk utas 1. Gambar utas 1-6 rasio 4:5 (2160x2700 untuk utas 7-30).
 
 
 ---
