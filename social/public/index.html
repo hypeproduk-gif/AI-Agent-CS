@@ -129,7 +129,7 @@
     <label for="bAcc" style="margin-top:0">Akun IG / FB</label>
     <select id="bAcc"></select>
     <div class="row" style="margin-top:8px">
-      <label><input type="checkbox" id="bIg" checked> Instagram Reels</label>
+      <label><input type="checkbox" id="bIg" checked> Instagram</label>
       <label><input type="checkbox" id="bFb" checked> Facebook</label>
       <label><input type="checkbox" id="bIgm"> IG manual</label>
       <label><input type="checkbox" id="bShp"> Shopee</label>
@@ -137,13 +137,13 @@
       <select id="bTtkAcc" class="ttSel"></select>
     </div>
 
-    <label for="bFiles">1. Pilih semua video + thumbnail sekaligus</label>
+    <label for="bFiles">1. Pilih semua file sekaligus (video, foto, thumbnail)</label>
     <input type="file" id="bFiles" multiple accept="video/*,image/jpeg,image/png">
     <div class="meta">Dipasangkan lewat <b>nomor di depan nama file</b>: <code>01_diskon.mp4</code> + <code>01_thumb.png</code> + baris CSV <code>01</code>. Tanpa nomor: nama file harus sama.</div>
 
     <label for="bCsv">2. File caption (CSV) <span class="meta">— opsional, <a href="#" id="bTpl">download contoh</a></span></label>
     <input type="file" id="bCsv" accept=".csv,text/csv">
-    <div class="meta">Kolom: <code>file</code>, <code>caption_ig</code>, <code>caption_shopee</code>, <code>caption_tiktok</code>, <code>caption_fb</code>, <code>jadwal</code> (selain file, semua opsional) (YYYY-MM-DD HH:MM, opsional). Bisa dibuat di Excel/Google Sheets → simpan sebagai CSV.</div>
+    <div class="meta">Campur reels/feed/carousel: tambah kolom <code>tipe</code> (reels / feed / carousel); carousel tulis beberapa file dipisah <code>|</code>; urutan baris = urutan tayang. Kolom: <code>file</code>, <code>caption_ig</code>, <code>caption_shopee</code>, <code>caption_tiktok</code>, <code>caption_fb</code>, <code>jadwal</code> (selain file, semua opsional) (YYYY-MM-DD HH:MM, opsional). Bisa dibuat di Excel/Google Sheets → simpan sebagai CSV.</div>
 
     <label>3. Jadwal otomatis <span class="meta">(dipakai kalau kolom jadwal kosong)</span></label>
     <div class="row" style="flex-wrap:nowrap">
@@ -264,8 +264,53 @@ function parseCSV(text) {
 // kunci pasangan: nomor di depan nama file (01_xxx.mp4 = 1_yyy.png = baris CSV "01"), kalau tidak ada pakai nama file
 const base = (n) => { n = String(n).replace(/\.[^.]+$/, '').toLowerCase().trim(); const m = n.match(/^(\d+)/); return m ? String(+m[1]) : n; };
 let bulk = [];
+// slot jadwal otomatis ke-i (tanggal mulai + jam per hari)
+function autoSlot(i) {
+  const times = $('#bTimes').value.split(',').map((t) => t.trim()).filter((t) => /^\d{1,2}:\d{2}$/.test(t)).map((t) => t.padStart(5, '0'));
+  const start = $('#bDate').value;
+  if (!start || !times.length) return '';
+  const d = new Date(start + 'T00:00:00+07:00'); d.setUTCDate(d.getUTCDate() + Math.floor(i / times.length));
+  return new Date(d.getTime() + 7 * 3600e3).toISOString().slice(0, 10) + 'T' + times[i % times.length];
+}
+const TYPE_ALIAS = { reel: 'reel', reels: 'reel', video: 'reel', feed: 'image', foto: 'image', image: 'image', post: 'image', carousel: 'carousel', korsel: 'carousel', slide: 'carousel' };
+// mode campuran: CSV punya kolom "tipe", satu baris = satu posting, file carousel dipisah "|"
+function buildMixed(files, rows) {
+  const key = (n) => String(n).trim().toLowerCase();
+  const byFull = {}, byStem = {};
+  for (const f of files) { byFull[key(f.name)] = f; byStem[key(f.name.replace(/\.[^.]+$/, ''))] = f; }
+  const find = (n) => byFull[key(n)] || byStem[key(String(n).replace(/\.[^.]+$/, ''))];
+  return rows.map((r, idx) => {
+    const type = TYPE_ALIAS[key(r.tipe || r.type || 'reel')] || 'reel';
+    const names = String(r.file || '').split(/[|;]/).map((x) => x.trim()).filter(Boolean);
+    const got = names.map(find);
+    const missing = names.filter((_, i) => !got[i]);
+    let at = (r.jadwal || '').replace(' ', 'T');
+    if (!at) at = autoSlot(idx); // slot ke-n = baris ke-n, jadi tidak bentrok dengan baris berjadwal
+    const cover = type === 'reel' ? (r.cover ? find(r.cover) : got[0] && byStem[key(got[0].name.replace(/\.[^.]+$/, '')) + '_cover']) || files.find((f) => f !== got[0] && f.type.startsWith('image/') && got[0] && key(f.name.replace(/\.[^.]+$/, '')) === key(got[0].name.replace(/\.[^.]+$/, ''))) : null;
+    let problem = missing.length ? `file tidak ditemukan: ${missing.join(', ')}` : '';
+    if (!problem && type === 'reel' && !(got.length === 1 && got[0].type.startsWith('video/'))) problem = 'reels butuh 1 video';
+    if (!problem && type === 'image' && !(got.length === 1 && got[0].type.startsWith('image/'))) problem = 'feed butuh 1 foto';
+    if (!problem && type === 'carousel' && (got.length < 2 || got.length > 10)) problem = 'carousel butuh 2–10 file';
+    return { type, files: got.filter(Boolean), video: type === 'reel' ? got[0] : null, cover, ig: r.caption_ig || '', fb: r.caption_fb || '', shp: r.caption_shopee || '', ttk: r.caption_tiktok || '', at, inCsv: true, problem, label: names.join(' | ') };
+  });
+}
+const TYPE_LABEL = { reel: 'REELS', image: 'FEED', carousel: 'CAROUSEL' };
 async function buildBulk() {
-  const files = [...$('#bFiles').files];
+  const allFiles = [...$('#bFiles').files];
+  const allRows = $('#bCsv').files[0] ? parseCSV(await $('#bCsv').files[0].text()) : [];
+  if (allRows.some((r) => r.tipe || r.type)) {
+    bulk = buildMixed(allFiles, allRows);
+    const bad = bulk.filter((b) => b.problem).length;
+    $('#bPreview').innerHTML = `<div class="meta">${bulk.length} posting dari CSV · ${bulk.filter((b) => b.type === 'reel').length} reels, ${bulk.filter((b) => b.type === 'image').length} feed, ${bulk.filter((b) => b.type === 'carousel').length} carousel${bad ? ` · <span class="error">${bad} bermasalah</span>` : ''}</div>` + bulk.map((b, i) => `
+    <div class="post" style="grid-template-columns:1fr;padding:8px 0">
+      <div class="meta"><b>${i + 1}. ${TYPE_LABEL[b.type]}${b.type === 'carousel' ? ' ' + b.files.length : ''}</b> · ${esc(b.label)} ${b.cover ? '· 🖼 ' + esc(b.cover.name) : ''} · ${b.at ? esc(b.at.replace('T', ' ')) + ' WIB' : '<span class="error">langsung</span>'}</div>
+      ${b.problem ? `<div class="err">${esc(b.problem)}</div>` : ''}
+      <div class="cap">${esc(b.ig) || '<span class="error">(caption IG kosong)</span>'}</div>
+    </div>`).join('');
+    $('#bGo').disabled = !bulk.length || bad > 0;
+    return;
+  }
+  const files = allFiles;
   const videos = files.filter((f) => f.type.startsWith('video/'));
   const imgs = Object.fromEntries(files.filter((f) => f.type.startsWith('image/')).map((f) => [base(f.name), f]));
   const rows = $('#bCsv').files[0] ? parseCSV(await $('#bCsv').files[0].text()) : [];
@@ -301,7 +346,7 @@ $('#bulkBtn').onclick = () => {
 };
 $('#bTpl').onclick = (e) => {
   e.preventDefault();
-  const csv = '\uFEFFfile,caption_ig,caption_shopee,caption_tiktok,caption_fb,jadwal\nproduk1.mp4,"Hook IG baris 1\n\n#hashtag1 #hashtag2","Caption Shopee singkat #a #b #c","Caption TikTok #fyp #a #b","Caption FB + link https://s.shopee.co.id/xxx",2026-12-01 12:00\nproduk2.mp4,"Caption IG video 2","","","",\n';
+  const csv = '\uFEFFtipe,file,caption_ig,caption_fb,caption_shopee,caption_tiktok,jadwal\nreels,01_video.mp4,"Hook reels\n\n#hashtag","","","",2026-12-20 12:00\nfeed,02_foto.jpg,"Caption feed #hashtag","Caption FB + link","","",2026-12-20 19:00\ncarousel,03_a.jpg|03_b.jpg|03_c.jpg,"Caption carousel (geser ➡️)","","","",2026-12-21 12:00\n';
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'contoh-caption.csv'; a.click();
 };
 function sendOne(b) {
@@ -317,8 +362,14 @@ function sendOne(b) {
     fd.append('caption_tiktok', b.ttk);
     fd.append('caption_ig', b.ig); fd.append('caption_fb', b.fb || b.ig); fd.append('fb_type', 'reel');
     if (b.at) fd.append('at', b.at);
-    fd.append('video', b.video);
-    if (b.cover) fd.append('cover_file', b.cover);
+    if (b.type && b.type !== 'reel') {
+      fd.append('post_type', b.type);
+      ['ig_manual', 'shopee', 'tiktok'].forEach((k) => fd.delete(k));
+      for (const f of b.files) fd.append('media', f);
+    } else {
+      fd.append('video', b.video);
+      if (b.cover) fd.append('cover_file', b.cover);
+    }
     const x = new XMLHttpRequest(); x.open('POST', '/api/posts');
     x.upload.onprogress = (e) => ($('#bProg').value = (e.loaded / e.total) * 100);
     x.onload = () => (x.status === 200 ? ok() : fail(new Error(JSON.parse(x.responseText || '{}').error || x.status)));
@@ -327,12 +378,12 @@ function sendOne(b) {
   });
 }
 $('#bGo').onclick = async () => {
-  if (bulk.some((b) => !b.at) && !confirm('Ada video tanpa jadwal → akan langsung diposting. Lanjut?')) return;
+  if (bulk.some((b) => !b.at) && !confirm('Ada posting tanpa jadwal → akan langsung diposting. Lanjut?')) return;
   $('#bGo').disabled = true; $('#bProg').style.display = 'block';
   let okN = 0; const fails = [];
   for (const [i, b] of bulk.entries()) {
-    $('#bMsg').textContent = `Mengupload ${i + 1}/${bulk.length}: ${b.video.name}…`;
-    try { await sendOne(b); okN++; } catch (e) { fails.push(`${b.video.name}: ${e.message}`); }
+    $('#bMsg').textContent = `Mengupload ${i + 1}/${bulk.length}: ${b.label || b.video.name}…`;
+    try { await sendOne(b); okN++; } catch (e) { fails.push(`${b.label || b.video.name}: ${e.message}`); }
     load();
   }
   $('#bProg').style.display = 'none'; $('#bGo').disabled = false;

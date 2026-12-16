@@ -52,6 +52,11 @@ Sebelum app disetujui TikTok, gunakan mode Sandbox dan daftarkan akunmu sebagai 
 Foto untuk Instagram harus JPG (rasio 4:5 sampai 1.91:1). Facebook memposting foto saja (video di carousel dilewati).
 Butuh `PUBLIC_URL` (https) karena Meta mengambil file dari `/m/<kunci-acak>`.
 
+### Upload massal campuran (reels + feed + carousel)
+Tambah kolom `tipe` di CSV (`reels` / `feed` / `carousel`). Satu baris = satu posting, urutan baris = urutan tayang.
+Carousel: tulis beberapa file di kolom `file` dipisah `|` (mis. `03_a.jpg|03_b.jpg|03_c.jpg`). Cover reels = foto dengan nama sama
+dengan videonya, atau kolom `cover`. Jadwal kosong = slot otomatis ke-n (baris ke-n).
+
 ### Banyak akun
 Klik **Kelola akun** → tempel **Page access token** (Graph API Explorer → `me/accounts` → `access_token` milik Page yang diinginkan) → **Tambah**.
 Nama Page dan IG yang tertaut terdeteksi otomatis. Pilih akun di dropdown **Akun** saat membuat posting.
