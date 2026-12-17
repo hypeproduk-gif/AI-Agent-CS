@@ -1,22 +1,41 @@
-# 03 Laporan dan komando
+# 03 Laporan dan komando (Telegram + n8n di VPS)
 
 ## Tujuan
-Data laporan masuk ke pemilik per hari, per 3 hari, dan per minggu lewat Telegram atau WhatsApp.
+- Laporan masuk ke pemilik tiap hari, plus ringkasan 3 hari dan mingguan.
+- Pemilik memberi perintah **hanya dari Telegram**.
+- Seluruh automasi berjalan di n8n pada VPS pemilik.
 
-## Status
-- Telegram sudah dipakai di n8n untuk notifikasi order, laporan singkat (jam 9, 13, 18), dan rekap 23:55 (lihat `/README.md`).
-- Rekomendasi: pakai Telegram dan n8n yang sudah ada. WhatsApp resmi butuh API berbayar; layanan tidak resmi berisiko nomor diblokir.
+## Keputusan: n8n (VPS) sebagai mesin utama, Zapier dilepas
+- n8n sudah dipakai untuk bot CS (Claude + Telegram + Scalev), biaya tetap per VPS, bebas memanggil API apa pun lewat HTTP, dan tidak dibatasi hitungan task.
+- Zapier hanya unggul di koneksi OAuth siap pakai. Dipertahankan sementara hanya untuk Zap upload YouTube sampai dipindah ke n8n, lalu langganan dihentikan.
+- Konsekuensi: konektor yang dipakai di chat Claude (Meta Ads MCP, Higgsfield, ElevenLabs, Canva) tidak bisa dipanggil dari n8n. n8n harus memakai API langsung: Meta Marketing API (token system user), Anthropic API (otak agen), ElevenLabs API, dan API pembuat gambar/video yang dipilih.
 
-## Isi laporan yang direncanakan
-- Harian: spend, purchase, CPP per produk, perubahan yang dilakukan pengoptimal.
-- 3 hari dan 7 hari: tren, pemenang, yang dimatikan, creative baru, rekomendasi kenaikan spend.
-- Perlu persetujuan: daftar hal yang menunggu keputusan pemilik.
-- Affiliate: laba per creative (komisi dikurangi biaya iklan).
+## Arsitektur
+```
+Telegram (pemilik) -> bot -> n8n webhook (VPS)
+   -> router perintah -> agen Claude (Anthropic API) + tool HTTP (Meta API, dll)
+   -> hasil / laporan -> Telegram
+Jadwal n8n (cron): laporan harian, ringkasan 3 hari, mingguan, pengoptimal iklan
+```
 
-## Yang masih dibutuhkan
-1. Telegram atau WhatsApp? (default: Telegram)
-2. Chat ID Telegram tujuan (token bot disimpan di n8n Credentials, bukan di repo).
-3. Jam kirim yang diinginkan.
+## Perintah Telegram (rencana)
+- `/laporan` (harian), `/laporan3`, `/laporan7`
+- `/spend` (spend dan CPP sekarang per akun/produk)
+- `/pause <id>`, `/naik <id> <persen>`
+- `/buat <produk> <jumlah>` (minta creative atau konten baru)
+- Tombol persetujuan (Setujui / Tolak) untuk perubahan budget dan campaign baru.
+
+## Pengaman
+- Bot hanya menerima chat_id pemilik.
+- Semua token di n8n Credentials, tidak di repo.
+- Batas kenaikan budget per langkah dan batas total harian ada di kode n8n (aturan pasti, bukan keputusan LLM).
+- Setiap perubahan iklan dicatat di laporan.
+
+## Yang dibutuhkan dari pemilik
+1. n8n di VPS punya URL publik HTTPS? (dibutuhkan webhook Telegram)
+2. Bot Telegram baru (BotFather) untuk komando, token disimpan di n8n; chat_id pemilik.
+3. Token Meta Marketing API (system user, izin ads_management/ads_read) untuk akun yang dipakai.
+4. Jam laporan harian.
 
 ## Langkah berikutnya
-Tentukan kanal, lalu buat workflow n8n yang menerima ringkasan dari 01 dan 02.
+Bangun kerangka n8n: bot Telegram -> router perintah -> `/laporan` yang menarik data Meta Ads dan mengirim ringkasan. Setelah itu sambungkan pengoptimal dari `01`.
