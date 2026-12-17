@@ -52,3 +52,6 @@ Bangun kerangka n8n: bot Telegram -> router perintah -> `/laporan` yang menarik 
 4. Kirim `/id` ke @komando_midha_bot. Bot membalas chat ID.
 5. Buka node **Router**, isi `OWNER_CHAT_ID` dengan angka itu, Publish ulang. Sejak itu chat lain diabaikan.
 6. Kirim `/ping` untuk memastikan jalan.
+
+- Chat ID pemilik: 198044928. Isi di node Router sebagai teks: `const OWNER_CHAT_ID = '198044928';` dan pertahankan `if (chatId !== OWNER_CHAT_ID) return [];` (jangan tulis angka tanpa kutip, karena chatId berupa string).
+- Telegram Trigger tidak bisa dites dengan "Execute step" saat Published. Uji dengan mengirim pesan ke bot dan cek tab Executions.
