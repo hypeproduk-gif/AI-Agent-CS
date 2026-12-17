@@ -35,7 +35,7 @@ Jadwal n8n (cron): laporan harian, ringkasan 3 hari, mingguan, pengoptimal iklan
 1. ~~URL publik n8n~~ Sudah ada: https://n8n.filodigital.my.id (HTTPS). Workflow dibuat sebagai file JSON di repo lalu diimpor pemilik; sesi Claude tidak punya akses jaringan ke n8n.
 2. Bot Telegram baru (BotFather) untuk komando, token disimpan di n8n; chat_id pemilik.
 3. Token Meta Marketing API (system user, izin ads_management/ads_read) untuk akun yang dipakai.
-4. ~~Jam laporan harian~~ Usulan: 07:00 WIB (data kemarin sudah lengkap, tidak bentrok dengan laporan CS jam 9/13/18/23:55). Ringkasan 3 hari tiap hari ke-3, mingguan tiap Senin pukul 07:00. Menunggu persetujuan pemilik.
+4. ~~Jam laporan harian~~ Diputuskan pemilik: 03:00 WIB (data kemarin sudah final). Ringkasan 3 hari tiap hari ke-3, mingguan tiap Senin 03:00. Dikirim tanpa bunyi (disable_notification) supaya tidak membangunkan; perintah dan tombol persetujuan tetap berbunyi.
 
 ## Langkah berikutnya
 Bangun kerangka n8n: bot Telegram -> router perintah -> `/laporan` yang menarik data Meta Ads dan mengirim ringkasan. Setelah itu sambungkan pengoptimal dari `01`.
