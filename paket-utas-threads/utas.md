@@ -6,7 +6,7 @@ Antrean berisi utas 1-3 (gambar di utas 1). Utas 4 berisi link affiliate dan dit
 ---
 
 ## 1. Kopi pernah dilarang di Mekkah
-*Jadwal: 2026-12-17 19:30 WIB | Produk: French press | Gambar utas 1: gambar/utas01.png*
+*Jadwal: 2026-12-17 19:30 WIB | Produk: French press | Gambar utas 1: gambar/utas01.jpg*
 
 
 **Utas 1/3 (antrean)**
@@ -44,7 +44,7 @@ Izin ya, ini link affiliate French press kalau mau seduh kopi sendiri di rumah: 
 ---
 
 ## 2. Kopi dan Paus (legenda)
-*Jadwal: 2026-12-18 19:30 WIB | Produk: Biji kopi | Gambar utas 1: gambar/utas02.png*
+*Jadwal: 2026-12-18 19:30 WIB | Produk: Biji kopi | Gambar utas 1: gambar/utas02.jpg*
 
 
 **Utas 1/3 (antrean)**
@@ -80,7 +80,7 @@ Izin ya, ini link affiliate biji kopinya kalau mau coba: [LINK]
 ---
 
 ## 3. Filter kopi kertas dari seorang ibu rumah tangga
-*Jadwal: 2026-12-19 19:30 WIB | Produk: V60 dan kertas filter | Gambar utas 1: gambar/utas03.png*
+*Jadwal: 2026-12-19 19:30 WIB | Produk: V60 dan kertas filter | Gambar utas 1: gambar/utas03.jpg*
 
 
 **Utas 1/3 (antrean)**
@@ -116,7 +116,7 @@ Izin ya, ini link affiliate V60 dan kertas filternya: [LINK]
 ---
 
 ## 4. Dulu orang tidur dua kali semalam
-*Jadwal: 2026-12-20 19:30 WIB | Produk: Lampu tidur hangat | Gambar utas 1: gambar/utas04.png*
+*Jadwal: 2026-12-20 19:30 WIB | Produk: Lampu tidur hangat | Gambar utas 1: gambar/utas04.jpg*
 
 
 **Utas 1/3 (antrean)**
@@ -152,7 +152,7 @@ Izin ya, ini link affiliate lampu tidur hangat: [LINK]
 ---
 
 ## 5. Remaja yang tidak tidur 11 hari
-*Jadwal: 2026-12-21 19:30 WIB | Produk: Eye mask | Gambar utas 1: gambar/utas05.png*
+*Jadwal: 2026-12-21 19:30 WIB | Produk: Eye mask | Gambar utas 1: gambar/utas05.jpg*
 
 
 **Utas 1/3 (antrean)**
@@ -188,7 +188,7 @@ Izin ya, ini link affiliate eye mask supaya tidurmu lebih gelap dan nyenyak: [LI
 ---
 
 ## 6. Lavender dan pemandian Romawi
-*Jadwal: 2026-12-22 19:30 WIB | Produk: Diffuser dan minyak lavender | Gambar utas 1: gambar/utas06.png*
+*Jadwal: 2026-12-22 19:30 WIB | Produk: Diffuser dan minyak lavender | Gambar utas 1: gambar/utas06.jpg*
 
 
 **Utas 1/3 (antrean)**
