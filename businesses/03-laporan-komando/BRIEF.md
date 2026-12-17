@@ -39,3 +39,16 @@ Jadwal n8n (cron): laporan harian, ringkasan 3 hari, mingguan, pengoptimal iklan
 
 ## Langkah berikutnya
 Bangun kerangka n8n: bot Telegram -> router perintah -> `/laporan` yang menarik data Meta Ads dan mengirim ringkasan. Setelah itu sambungkan pengoptimal dari `01`.
+
+
+## Status build
+- Bot: `Komando Midha` (@komando_midha_bot). Token sudah ada di n8n Credentials (Telegram API).
+- `komando.workflow.json`: versi awal (Telegram Trigger -> Router -> Balas). Perintah: `/id`, `/ping`, `/laporan*` (masih stub).
+
+### Cara pasang
+1. n8n -> Create workflow -> menu titik tiga -> Import from file -> pilih `komando.workflow.json`.
+2. Di node **Telegram Trigger** dan **Balas**, pilih credential bot baru (bukan "Telegram account" milik bot CS).
+3. Klik **Publish**.
+4. Kirim `/id` ke @komando_midha_bot. Bot membalas chat ID.
+5. Buka node **Router**, isi `OWNER_CHAT_ID` dengan angka itu, Publish ulang. Sejak itu chat lain diabaikan.
+6. Kirim `/ping` untuk memastikan jalan.

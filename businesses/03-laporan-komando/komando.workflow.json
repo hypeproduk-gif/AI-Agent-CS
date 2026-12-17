@@ -1,0 +1,86 @@
+{
+  "name": "Komando - Telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message",
+          "callback_query"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "komando-trigger",
+      "name": "Telegram Trigger",
+      "webhookId": "5b1e0d6e-7c1a-4f0e-9a52-3c8f7d2a1b10"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Router perintah Komando Midha.\n// Mode awal: OWNER_CHAT_ID kosong -> bot hanya membalas chat ID lewat /id atau /start.\n// Setelah itu isi OWNER_CHAT_ID dengan angka tersebut; chat lain diabaikan total.\nconst OWNER_CHAT_ID = '';\n\nconst item = $input.first().json;\nconst msg = item.message || (item.callback_query && item.callback_query.message);\nif (!msg) return [];\nconst chatId = String(msg.chat.id);\nconst text = ((item.message && item.message.text) || '').trim();\nconst cmd = text.split(/\\s+/)[0].split('@')[0].toLowerCase();\n\nif (!OWNER_CHAT_ID) {\n  if (cmd === '/id' || cmd === '/start') {\n    return [{ json: { chatId, text: 'Chat ID kamu: ' + chatId + '\\n\\nKirim angka ini ke Claude, lalu isi OWNER_CHAT_ID di node Router.' } }];\n  }\n  return [{ json: { chatId, text: 'Bot belum dikunci ke pemilik. Kirim /id.' } }];\n}\nif (chatId !== OWNER_CHAT_ID) return [];\n\nconst now = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });\nlet reply;\nswitch (cmd) {\n  case '/ping':\n    reply = 'Komando aktif. ' + now + ' WIB';\n    break;\n  case '/laporan':\n  case '/laporan3':\n  case '/laporan7':\n    reply = 'Laporan belum tersambung ke data iklan (menunggu token Meta API).';\n    break;\n  default:\n    reply = 'Perintah:\\n/ping - cek bot aktif\\n/laporan - laporan harian\\n/laporan3 - ringkasan 3 hari\\n/laporan7 - ringkasan 7 hari\\n/id - tampilkan chat ID';\n}\nreturn [{ json: { chatId, text: reply } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ],
+      "id": "komando-router",
+      "name": "Router"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        520,
+        0
+      ],
+      "id": "komando-reply",
+      "name": "Balas"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Router": {
+      "main": [
+        [
+          {
+            "node": "Balas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Jakarta"
+  },
+  "tags": []
+}
