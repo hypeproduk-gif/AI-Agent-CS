@@ -32,7 +32,7 @@ Jadwal n8n (cron): laporan harian, ringkasan 3 hari, mingguan, pengoptimal iklan
 - Setiap perubahan iklan dicatat di laporan.
 
 ## Yang dibutuhkan dari pemilik
-1. n8n di VPS punya URL publik HTTPS? (dibutuhkan webhook Telegram)
+1. ~~URL publik n8n~~ Sudah ada: https://n8n.filodigital.my.id (HTTPS). Workflow dibuat sebagai file JSON di repo lalu diimpor pemilik; sesi Claude tidak punya akses jaringan ke n8n.
 2. Bot Telegram baru (BotFather) untuk komando, token disimpan di n8n; chat_id pemilik.
 3. Token Meta Marketing API (system user, izin ads_management/ads_read) untuk akun yang dipakai.
 4. Jam laporan harian.
