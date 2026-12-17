@@ -5,10 +5,10 @@ Naikkan purchase dengan CPP sesuai kriteria pemilik, dan naikkan spend tiap 3 ha
 
 ## Status
 - Iklan sudah jalan dan convert. Belum ada otomasi.
-- Belum dipilih: akun iklan yang dipakai.
+- Akun iklan: produk digital = PARENTING (918717105876251); produk fisik = SKINCARE (1943338766018482, akun ini juga dipakai Shopee affiliate, jadi pisahkan per campaign lewat penamaan).
 
 ## Yang masih dibutuhkan dari pemilik
-1. Akun iklan untuk produk digital dan produk fisik (lihat `_shared/ACCOUNTS.md`).
+1. ~~Akun iklan~~ Sudah ditentukan (lihat Status).
 2. CPP maksimal per produk, spend harian sekarang, target kenaikan spend (% per 3 hari / minggu).
 3. Batas total spend harian yang tidak boleh dilewati.
 4. Lokasi atau cara mengambil aset produk dan landing page untuk creative baru.

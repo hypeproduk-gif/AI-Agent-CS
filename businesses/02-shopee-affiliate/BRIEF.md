@@ -15,7 +15,7 @@ Otomasi pembuatan dan publish konten Shopee affiliate ke Meta (iklan), TikTok (c
 - Belum ada otomasi pembuatan konten.
 
 ## Yang masih dibutuhkan dari pemilik
-1. Akun iklan Meta untuk affiliate (sembako).
+1. ~~Akun iklan Meta~~ Sudah ditentukan: SKINCARE (1943338766018482), dipakai bersama produk fisik. Campaign affiliate diberi awalan nama `AFF-` supaya terpisah dari produk fisik.
 2. Cara posting Threads otomatis menerima konten (spreadsheet, Zap, n8n?) dan formatnya.
 3. Cara ambil link Shopee sekarang, dan apakah sudah memakai sub-ID per creative.
 4. Cek aturan program Shopee Affiliate tentang iklan berbayar ke link affiliate.
