@@ -1,0 +1,216 @@
+PROMPT CAROUSEL: 4 GAMBAR (1:1) + 1 VIDEO PER UTAS = 30 x 5 = 150 PROMPT
+Upload ke utas 1 sebagai carousel: gambar A, B, C, D, lalu video V (urutan bebas).
+Ganti [GAYA] di akhir tiap prompt gambar dengan:
+GAYA = "Square 1:1 composition, storybook realism, warm cinematic lighting, highly detailed, no text, no watermark, no logos."
+Prompt video (V): pakai mode image-to-video dari gambar A, durasi 5-8 detik, rasio 1:1, tanpa teks dan tanpa suara narasi.
+Nama file saran: utas01_A.jpg ... utas01_D.jpg, utas01_V.mp4
+
+1. KOPI DILARANG DI MEKKAH
+A: A bustling 16th century Arabian coffee house, men in robes sitting on rugs sipping coffee from small cups, hanging lanterns, ornate tiles. [GAYA]
+B: Close-up of a brass dallah coffee pot pouring coffee into a small cup on a copper tray with dates, steam rising, lantern glow. [GAYA]
+C: A group of men in turbans deep in conversation over coffee cups, expressive faces, warm lantern light. [GAYA]
+D: Wide view of a 16th century Arabian street at dusk with a coffee house doorway glowing and people entering. [GAYA]
+V: Image-to-video from image A. Slow cinematic push-in, steam rising from the cups, lantern light flickering, men gesturing gently. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+2. KOPI DAN PAUS (LEGENDA)
+A: A 16th century Italian monastery scene, a robed church leader tasting coffee from a steaming cup, candlelight, stone walls. [GAYA]
+B: Close-up of roasted coffee beans in a wooden bowl beside an old parchment and a lit candle. [GAYA]
+C: A robed church official and a monk whispering over a cup of coffee in a candlelit hall. [GAYA]
+D: Wide view of an old Venetian canal at dusk with merchant boats unloading sacks of coffee. [GAYA]
+V: Image-to-video from image A. Candle flame flickers, steam rises from the cup, slow zoom toward the tasting expression. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+3. FILTER KOPI KERTAS
+A: An early 1900s German kitchen, a woman in period dress pouring hot water over a brass pot with a paper filter, soft morning light. [GAYA]
+B: Close-up of hot water dripping through a paper filter into a white cup, vintage kitchen table, steam. [GAYA]
+C: Close-up of a woman's hands tearing a blank page from a school exercise book on a kitchen table. [GAYA]
+D: A small brass pot with a punched bottom beside a nail and a hammer on a wooden table, vintage. [GAYA]
+V: Image-to-video from image A. Hot water pours slowly over the filter, coffee drips, steam rises, soft camera push-in. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+4. DULU TIDUR DUA KALI SEMALAM
+A: A medieval bedroom at night, a person awake in bed by candlelight, moonlight through a small arched window. [GAYA]
+B: Close-up of a single burning candle and an open old book on a wooden nightstand, moonlight in the background. [GAYA]
+C: Wide view of a medieval village at night with a few windows lit by candlelight under a moonlit sky. [GAYA]
+D: A couple talking quietly in bed by candlelight at midnight, 17th century bedroom. [GAYA]
+V: Image-to-video from image A. Candle flickers, moonlight shifts through the window, the person slowly opens their eyes. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+5. REMAJA 11 HARI TANPA TIDUR
+A: A tired teenage boy awake at his desk at night in a 1960s bedroom, desk lamp on, heavy eyes. [GAYA]
+B: Close-up of a vintage alarm clock showing 3 AM on a nightstand, a dim bedroom behind it. [GAYA]
+C: A young scientist in a white coat taking notes while watching a teenage boy, 1960s lab, vintage tones. [GAYA]
+D: Close-up of a teenage boy's tired eyes with dark circles, desk lamp glow. [GAYA]
+V: Image-to-video from image A. Clock hands move quickly, the boy blinks heavily, the lamp flickers softly. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+6. LAVENDER DAN PEMANDIAN ROMAWI
+A: A purple lavender field at sunset with ancient Roman bathhouse columns in the background. [GAYA]
+B: Close-up of a lavender bundle and a bar of soap in a ceramic bowl on a stone ledge, soft golden light. [GAYA]
+C: A woman in a Roman tunic carrying lavender bundles toward a bathhouse. [GAYA]
+D: Wide Provence landscape with lavender rows converging toward the horizon, golden hour. [GAYA]
+V: Image-to-video from image A. A breeze moves the lavender, light shifts, slow dolly forward through the rows. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+7. SPF DARI KULIT TERBAKAR
+A: A 1930s mountaineer in the Alps with a sunburnt face and goggles, snow-capped peaks, bright sun. [GAYA]
+B: Close-up of a vintage 1930s tin jar of sun cream next to an ice axe on bright snow. [GAYA]
+C: Close-up of a young chemist applying cream on his sunburnt hand beside a glacier. [GAYA]
+D: Wide snowy Alpine peak with climber silhouettes and a blazing sun. [GAYA]
+V: Image-to-video from image A. Sun flare, wind blowing the scarf, slow pan across the peaks. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+8. LIPSTIK DARI BATU PERMATA
+A: An ancient Sumerian woman applying crushed gemstone pigment to her lips, ornate jewelry, clay-brick setting. [GAYA]
+B: Close-up of red crushed gemstone powder in a small stone bowl with a clay applicator, ancient setting. [GAYA]
+C: An ancient Egyptian woman painting her lips with a thin brush, gold collar, warm light. [GAYA]
+D: Wide ancient Mesopotamian palace room with women adorned in jewelry. [GAYA]
+V: Image-to-video from image A. Soft lamp flicker, the woman lifts the bowl and applies pigment slowly. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+9. KULIT GANTI BARU TIAP SEBULAN
+A: A soft educational cross-section of human skin layers in pink and peach tones, clean modern style, no labels. [GAYA]
+B: Macro close-up of dewy healthy skin texture with tiny water droplets, soft natural light. [GAYA]
+C: Close-up of a hand gently applying serum to a cheek, glowing skin, modern bathroom. [GAYA]
+D: Stylized illustration of skin cells slowly rising to the surface, soft pink tones. [GAYA]
+V: Image-to-video from image A. Cells slowly rise and fade in the cross-section, gentle zoom. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+10. AIR FRYER
+A: A warm kitchen with a modern air fryer on the counter, golden crispy fries in the basket, steam rising. [GAYA]
+B: Close-up of golden crispy french fries in an air fryer basket with steam, shallow depth of field. [GAYA]
+C: A family sharing crispy snacks around an air fryer at a dining table, warm home. [GAYA]
+D: Top-down view of an air fryer with golden brown vegetables and chicken pieces. [GAYA]
+V: Image-to-video from image A. Steam rises, camera slowly pushes in on the crispy fries. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+11. RICE COOKER JEPANG
+A: A nostalgic 1950s Japanese kitchen with an early electric rice cooker, steam rising, a bowl of white rice. [GAYA]
+B: Close-up of a steaming bowl of white rice with chopsticks resting on top, warm kitchen light. [GAYA]
+C: A Japanese mother smiling as she opens a rice cooker lid, steam clouds rising. [GAYA]
+D: A traditional kamado stove with an iron pot in a vintage Japanese kitchen, flames glowing. [GAYA]
+V: Image-to-video from image A. Steam billows from the cooker, the lid lifts, slow push-in. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+12. TEFLON TIDAK SENGAJA
+A: A 1930s laboratory, a scientist holding a flask with a waxy white substance, glassware on the bench, sepia tones. [GAYA]
+B: Close-up of a nonstick pan with a fried egg sliding smoothly across it, modern kitchen. [GAYA]
+C: A scientist cutting open a metal gas cylinder to reveal white waxy powder, 1930s lab. [GAYA]
+D: A 1950s French kitchen with a woman cooking in a nonstick pan. [GAYA]
+V: Image-to-video from image A. The scientist tilts the flask, powder slides, slow push-in. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+13. PERPUSTAKAAN ALEXANDRIA
+A: The grand interior of the ancient Library of Alexandria, towering columns, shelves of scrolls, scholars reading. [GAYA]
+B: Close-up of papyrus scrolls stacked in wooden shelves, warm golden light, dust in the air. [GAYA]
+C: A scholar measuring a globe with instruments in a marble hall of the ancient library. [GAYA]
+D: Ancient Alexandria harbor with the great lighthouse and ships at sunset. [GAYA]
+V: Image-to-video from image A. Dust floats in beams of light, scholars slowly walk between shelves. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+14. MESIN CETAK GUTENBERG
+A: A 15th century printing workshop with a wooden printing press, ink and fresh printed pages, candlelight. [GAYA]
+B: Close-up of movable metal type letters arranged in a wooden tray beside a freshly printed page (text unreadable). [GAYA]
+C: A craftsman pouring molten metal into a type mold, sparks flying, 15th century workshop. [GAYA]
+D: A medieval town street with people reading printed pages together. [GAYA]
+V: Image-to-video from image A. The press lever is pulled slowly, a printed page is lifted (text unreadable). Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+15. PULAU RUN DAN PALA
+A: A 17th century tropical spice harbor, Dutch ships in the bay, an open nutmeg fruit showing red mace in the foreground. [GAYA]
+B: Close-up of whole nutmeg and red mace on burlap beside an old map, warm light. [GAYA]
+C: A worker harvesting a nutmeg fruit from a tree in a tropical island forest. [GAYA]
+D: An old world map on a table with a compass, tiny ships and nutmeg beside it. [GAYA]
+V: Image-to-video from image A. Ships sway on the water, waves ripple, slow push-in on the nutmeg. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+16. TULIP MANIA
+A: 1630s Dutch tulip fields in full color, merchants in period clothing, a canal in the background. [GAYA]
+B: Close-up of a single red-and-white striped tulip with dew, in the style of a 17th-century Dutch still life. [GAYA]
+C: Merchants arguing over bulbs in a 17th century Dutch tavern, candlelit. [GAYA]
+D: Wide shot of colorful tulips reflected in a canal at sunrise. [GAYA]
+V: Image-to-video from image A. Tulips sway in the breeze, a windmill turns slowly in the background. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+17. UANG KERTAS PERTAMA
+A: A medieval Chinese Song dynasty market, merchants exchanging paper banknotes, red lanterns. [GAYA]
+B: Close-up of an ancient Chinese paper banknote and strings of copper coins on a wooden table (writing unreadable). [GAYA]
+C: A merchant struggling with a cart loaded with heavy strings of copper coins. [GAYA]
+D: A Song dynasty official stamping paper notes in a government office (writing unreadable). [GAYA]
+V: Image-to-video from image A. Lanterns sway, the merchant hands over a note, slow push-in. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+18. POMODORO
+A: A cozy desk with a red tomato-shaped kitchen timer, an open notebook and a cup of coffee. [GAYA]
+B: Top-down view of a student desk with a tomato timer, notebook, pencil and glasses, soft study light. [GAYA]
+C: A student studying with a focused face beside a tomato-shaped timer. [GAYA]
+D: A desk with sticky notes, a planner and a tomato timer, top-down, soft light. [GAYA]
+V: Image-to-video from image A. The timer dial slowly ticks down, steam rises from a cup. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+19. JADWAL BENJAMIN FRANKLIN
+A: An 18th century study at dawn, a man in colonial clothing writing in a journal with a quill, candle and morning light. [GAYA]
+B: Close-up of a quill pen writing in an old journal beside a candle and ink pot (writing unreadable). [GAYA]
+C: A colonial-era man looking at a handwritten list on a wall (writing unreadable), candlelight. [GAYA]
+D: Wide colonial Philadelphia street at dawn with a printing shop. [GAYA]
+V: Image-to-video from image A. Candle flickers, a quill moves slowly across the page. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+20. ASAL USUL 8 JAM KERJA
+A: A 19th century factory at dusk, workers leaving through the gates, smokestacks, orange sunset sky. [GAYA]
+B: Close-up of a vintage pocket watch on a worn wooden workbench with sunset light through a factory window. [GAYA]
+C: A crowd of 19th century workers marching with blank banners, dramatic sky. [GAYA]
+D: A triptych-style composition showing a worker's day: work, rest and leisure, warm tones. [GAYA]
+V: Image-to-video from image A. Workers stream out of the factory gate, sunset glow, smoke drifts. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+21. LEGENDA MARATON
+A: An ancient Greek runner sprinting along a hillside road toward a distant city, flowing tunic, dramatic golden sky. [GAYA]
+B: Close-up of worn ancient leather sandals running on a dusty road, motion blur, dramatic light. [GAYA]
+C: Greek soldiers celebrating on the plain of Marathon with raised spears, dusk. [GAYA]
+D: Wide aerial view of a Greek coastal road leading toward Athens and the Acropolis. [GAYA]
+V: Image-to-video from image A. The runner sprints, dust kicks up, cape flows, camera tracks alongside. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+22. DUMBBELL YUNANI KUNO
+A: An ancient Greek athlete holding stone halteres weights mid-jump in a marble stadium. [GAYA]
+B: Close-up of ancient stone halteres weights on sand beside an olive branch, bright sunlight. [GAYA]
+C: A marble statue of a Greek athlete holding weights, museum-style lighting. [GAYA]
+D: A muscular wrestler lifting a calf in an open field, ancient Greek setting (Milo legend). [GAYA]
+V: Image-to-video from image A. The athlete swings the weights and leaps in slow motion. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+23. LAMPU PIJAR
+A: A 19th century city street at dusk with gas lamps and early electric bulbs glowing warmly, people walking. [GAYA]
+B: Close-up of an early incandescent light bulb glowing with a visible filament against a dark background. [GAYA]
+C: A family gathered around a table lit by a glowing bulb at night, 1890s home. [GAYA]
+D: An early power station interior with large dynamos and glowing lamps. [GAYA]
+V: Image-to-video from image A. The bulb filament glows gradually brighter with a gentle flicker. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+24. LILIN DARI LEMAK HEWAN
+A: An ancient Roman room lit by oil lamps and candles, mosaic floor, warm flickering glow. [GAYA]
+B: Close-up of a beeswax candle and a clay oil lamp on a mosaic table, flickering flame. [GAYA]
+C: A craftsman dipping wicks into a wax vat in a workshop, warm light. [GAYA]
+D: A modern cozy room with aromatherapy candles and plants. [GAYA]
+V: Image-to-video from image A. The flame flickers, melted wax glows, slow push-in. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+25. KUCING DI MESIR KUNO
+A: An ancient Egyptian temple with a golden cat statue and a living cat sitting beside it, warm desert light. [GAYA]
+B: Close-up of a domestic cat's face beside a small golden Bastet figurine, soft warm light. [GAYA]
+C: Egyptian priests walking in a procession carrying a cat figure, golden light. [GAYA]
+D: Cats lounging on grain sacks in an Egyptian granary. [GAYA]
+V: Image-to-video from image A. The cat blinks slowly, its tail flicks, golden light shifts. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+26. OTAK ANAK
+A: A toddler playing with wooden blocks in a bright room, soft glowing light threads around the head suggesting neural connections. [GAYA]
+B: Close-up of a child's hands stacking colorful wooden blocks with faint glowing neural light lines in the air. [GAYA]
+C: A parent reading a picture book to a baby, warm light. [GAYA]
+D: An abstract glowing neural network growing inside a child's silhouette. [GAYA]
+V: Image-to-video from image A. Glowing lines extend and connect gently around the child's head. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+27. KOPER BERODA
+A: A retro 1970s airport terminal, a man pulling a vintage suitcase on small wheels with a strap. [GAYA]
+B: Close-up of a vintage suitcase with small wheels and a strap on a terminal floor, retro colors. [GAYA]
+C: A man in a 1970 airport watching a worker push a wheeled cart, generic setting. [GAYA]
+D: A modern traveler pulling a carry-on through a bright terminal. [GAYA]
+V: Image-to-video from image A. The man pulls the suitcase smoothly, camera tracks, crowd in the background. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+28. WALKMAN
+A: A nostalgic 1980s still life of a generic portable cassette player with foam headphones on a wooden table, no brand names. [GAYA]
+B: Close-up of a hand holding a cassette tape in front of foam headphones, warm 1980s tones. [GAYA]
+C: A young person on a bicycle wearing foam headphones in a 1980s city. [GAYA]
+D: A pile of cassette tapes and a pencil on a table, retro tones. [GAYA]
+V: Image-to-video from image A. Cassette reels turn, slow push-in. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+29. JAM TANGAN DARI PILOT
+A: An early 1900s aviator in goggles checking a wristwatch beside a biplane, blue sky. [GAYA]
+B: Close-up of a vintage wristwatch with a leather strap on a gloved wrist, blurred propeller behind. [GAYA]
+C: A jeweler's workshop crafting a square wristwatch with a leather strap, early 1900s. [GAYA]
+D: A World War I soldier checking a wristwatch in a trench, non-graphic. [GAYA]
+V: Image-to-video from image A. The aviator raises his wrist to check the watch, propeller blurs. Smooth cinematic motion, 6 seconds, no text, no subtitles.
+
+30. LEGENDA TEH
+A: A misty morning garden, an ancient Chinese emperor beside a pot of boiling water, a single tea leaf falling in. [GAYA]
+B: Macro close-up of a single tea leaf falling into steaming water in a bronze pot, soft light. [GAYA]
+C: A tea plantation terrace in a misty morning. [GAYA]
+D: A tea ceremony with small cups and rising steam. [GAYA]
+V: Image-to-video from image A. Steam swirls, a leaf falls into the water, ripples spread. Smooth cinematic motion, 6 seconds, no text, no subtitles.
