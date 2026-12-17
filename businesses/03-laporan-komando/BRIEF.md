@@ -55,3 +55,10 @@ Bangun kerangka n8n: bot Telegram -> router perintah -> `/laporan` yang menarik 
 
 - Chat ID pemilik: 198044928. Isi di node Router sebagai teks: `const OWNER_CHAT_ID = '198044928';` dan pertahankan `if (chatId !== OWNER_CHAT_ID) return [];` (jangan tulis angka tanpa kutip, karena chatId berupa string).
 - Telegram Trigger tidak bisa dites dengan "Execute step" saat Published. Uji dengan mengirim pesan ke bot dan cek tab Executions.
+
+## Versi 2: laporan nyata (bot sudah terbukti aktif: /ping berhasil)
+- Sumber di `src/`, bangun dengan `node businesses/03-laporan-komando/build.js`, uji dengan `node businesses/03-laporan-komando/test.js`.
+- Akun yang dilaporkan: PARENTING (digital) dan SKINCARE (fisik; campaign berawalan `AFF-` dipisah sebagai Shopee Affiliate). Daftar akun dan versi Graph API ada di `src/permintaan.js`.
+- Jadwal 03:00 WIB: harian; Senin +7 hari; tanggal kelipatan 3 +3 hari. Terkirim senyap. Perintah manual: `/laporan`, `/laporan3`, `/laporan7`.
+- Pasang v2: (1) Unpublish workflow "Komando" lama (satu bot hanya boleh punya satu Telegram Trigger). (2) Import `komando.workflow.json` sebagai workflow baru. (3) Pilih credential bot di Telegram Trigger dan Kirim; pilih credential Meta (Header Auth: Name `Authorization`, Value `Bearer <token>`) di Ambil Data Meta. (4) Publish.
+- Token Meta: system user dengan akses baca (`ads_read`) ke PARENTING dan SKINCARE. Izin `ads_management` baru ditambahkan saat pengoptimal (bisnis 01, Tahap B) dijalankan.
