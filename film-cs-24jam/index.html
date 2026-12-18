@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>24 jam</title>
+<style>
+@font-face{font-family:'Inter';src:url('fonts/Inter.ttf') format('truetype');font-weight:100 900;font-display:block}
+html,body{margin:0;background:#EAE9E5;overflow:hidden}canvas{display:block}
+</style></head><body><canvas id="c"></canvas>
+<script>
+const W = innerWidth, H = innerHeight;
+const cv = document.getElementById('c'); cv.width = W; cv.height = H;
+const ctx = cv.getContext('2d');
+const PAGE='#EAE9E5', PAPER='#FFFFFF', INK='#111111', SIG='#FF5A00', G1='#D3D2CE', G2='#B9B8B4';
+const FONT='Inter, Helvetica, Arial, sans-serif';
+let TL = null;
+window.DUR = 16; window.READY = false; window.EV = [];
+
+// ---------- easing: the one precise curve (.7,0,.2,1) ----------
+function bez(x1,y1,x2,y2){
+  const cx=3*x1,bx=3*(x2-x1)-cx,ax=1-cx-bx, cy=3*y1,by=3*(y2-y1)-cy,ay=1-cy-by;
+  const X=t=>((ax*t+bx)*t+cx)*t, Y=t=>((ay*t+by)*t+cy)*t, dX=t=>(3*ax*t+2*bx)*t+cx;
+  return x=>{ if(x<=0)return 0; if(x>=1)return 1; let t=x;
+    for(let i=0;i<8;i++){const e=X(t)-x; const d=dX(t); if(Math.abs(e)<1e-6||Math.abs(d)<1e-6)break; t-=e/d;}
+    return Y(Math.min(1,Math.max(0,t))); };
+}
+const E = bez(.7,0,.2,1);
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const seg=(t,a,b)=>clamp((t-a)/(b-a));
+const snap=(t,arrive,dur)=>E(seg(t,arrive-dur,arrive));       // starts early, LANDS on the beat
+const hash=n=>{n=Math.sin(n*127.1+311.7)*43758.5453;return n-Math.floor(n)};
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+// ---------- grid ----------
+const M=72, GX0=M, GX1=W-M;              // margins
+const GY0=380, ROWS=24, PITCH=50, BARH=38, GY1=GY0+ROWS*PITCH;
+const LBL=64, BX0=GX0+LBL, BW=GX1-BX0;   // label column, bar area
+const rowT=i=>3.5+i*0.125;               // each bar lands on a 16th note
+const rowW=i=>BW*(0.22+0.78*hash(i*3.7+1));
+const chats=[]; { let c=0; for(let i=0;i<ROWS;i++){ c+=2+Math.floor(hash(i*5.3+2)*6); chats.push(c);} }
+const TOTAL=chats[ROWS-1];
+
+// ---------- text ----------
+function text(str,x,y,size,weight,color,opts={}){
+  ctx.save(); ctx.font=`${weight} ${size}px ${FONT}`; ctx.textBaseline='alphabetic';
+  ctx.fillStyle=color; ctx.letterSpacing=(opts.ls!=null?opts.ls:(size>=90?-0.02*size:0))+'px';
+  let w=ctx.measureText(str).width, dx=0;
+  if(opts.align==='right') dx=-w;
+  const m=ctx.measureText(str.charAt(0)); const lb=opts.optical?m.actualBoundingBoxLeft*-1:0; // left bearing
+  ctx.fillText(str,x+dx-(opts.optical?(-lb)*0+ (m.actualBoundingBoxLeft<0?-m.actualBoundingBoxLeft:0):0),y);
+  ctx.restore(); return w;
+}
+// clip-reveal: the line rises out of a clip rect from below the baseline (p 0→1); out>0 leaves upward
+function reveal(str,x,y,size,weight,color,pin,pout,opts={}){
+  if(pin<=0) return; const lh=size*1.05;
+  const top=y-size*0.92, bot=y+size*0.22;
+  ctx.save(); ctx.beginPath(); ctx.rect(0,top,W,bot-top); ctx.clip();
+  const dy=(1-pin)*lh - (pout||0)*lh*1.1;
+  text(str,x,y+dy,size,weight,color,opts); ctx.restore();
+}
+function rule(x,y,w,color=INK,th=1){ ctx.fillStyle=color; ctx.fillRect(x,y,w,th); }
+function caption(str,x,y,p,color=INK,pout=0){ if(p<=0)return; rule(x,y-34,GX1-x,INK,1);
+  reveal(str,x,y,19,500,color,p,pout,{ls:0.5}); }
+
+// ---------- frame ----------
+function frame(t){
+  ctx.fillStyle=PAGE; ctx.fillRect(0,0,W,H);
+
+  // ===== 1. HOOK 0–3.5 =====
+  if(t<3.5){
+    const kc=seg(t,3.25,3.5);                    // collapse to midline
+    const sy=1-E(kc);                            // 1→0
+    ctx.save();
+    const midY=760; ctx.translate(0,midY); ctx.scale(1,sy); ctx.translate(0,-midY);
+    caption('CHAT MASUK  ·  RABU',M,110,snap(t,.5,.25));
+    reveal('02:17',M-14,900,360,800,INK,snap(t,.5,.25),0,{optical:false});
+    reveal('Admin tidur.',M,1080,118,600,INK,snap(t,1.5,.25));
+    // the signal colour: one square, the notification
+    if(t>=2.0){ const on=(t<2.0+0.0001)||true; ctx.fillStyle=SIG; const p=snap(t,2.0,.25); ctx.fillRect(M,1200,92*p,92); }
+    reveal('pesan baru  ·  belum dibalas',M+120,1262,40,500,INK,snap(t,2.5,.25));
+    ctx.restore();
+    // knife cut: a line crosses, then the element collapses
+    const kl=seg(t,3.0,3.25);
+    if(kl>0 && kc<1){ ctx.fillStyle=INK; ctx.fillRect(M,midY-1.5,(W-2*M)*kl,3); }
+  }
+
+  // ===== 2. GRID 3.5–12 =====
+  if(t>=3.5 && t<12.6){
+    const gridIn=snap(t,3.75,.25);
+    const exitP=seg(t,11.0,11.25);               // header / labels leave upward
+    // header
+    reveal('24 jam.',M-4,290,128,800,INK,snap(t,4.0,.5),exitP);
+    caption('SATU HARI  ·  SATU BARIS PER JAM',M,GY0-40,snap(t,4.0,.5),INK,exitP);
+    // counter (right)
+    let landed=0; for(let i=0;i<ROWS;i++) if(t>=rowT(i)) landed=i+1;
+    const waitingBase = landed? chats[landed-1]:0;
+    const prog = sweepProg(t);
+    const answered = Math.round(prog*TOTAL);
+    const waiting = t>=7.5 ? Math.max(0,TOTAL-answered) : waitingBase;
+    reveal(String(waiting),GX1,290,128,800,waiting===0&&t>10.4?SIG:INK,snap(t,4.0,.5),exitP,{align:'right'});
+    reveal('menunggu',GX1,GY0-40,19,600,INK,snap(t,4.0,.5),exitP,{align:'right',ls:0.5});
+    // grid lines wipe in
+    const gl=gridIn*(GX1-GX0);
+    ctx.fillStyle=G1; for(let i=0;i<=ROWS;i++){ const y=GY0+i*PITCH-(PITCH-BARH)/2-1; ctx.fillRect(GX0,y,gl*(exitP<1?1:0),1); }
+    // hour labels + bars
+    const mp=E(seg(t,11.0,11.5));                // merge into one block
+    for(let i=0;i<ROWS;i++){
+      const y=GY0+i*PITCH, p=snap(t,rowT(i),.125);
+      if(exitP<1 && p>0) reveal(String(i).padStart(2,'0'),GX0,y+BARH*0.75,19,500,G2==='x'?INK:'#7a7975',p,exitP,{ls:0.5});
+      const flipped = t>=7.5 && rowFlipT(i)<=t;
+      const w=lerp(rowW(i)*p,BW,mp), h=lerp(BARH,PITCH+0.5,mp);
+      ctx.fillStyle=flipped?SIG:INK; ctx.fillRect(BX0,y-(h-BARH)/2,w+ (mp>0?1:0),h);
+    }
+    // sweep line: the exception (linear, unsnapped)
+    if(t>=7.5 && t<=10.6){ const y=GY0+prog*(GY1-GY0)-(PITCH-BARH)/2; ctx.fillStyle=SIG; ctx.fillRect(GX0-24,y-3,(GX1-GX0)+48,6);
+      reveal(prog<1?'di luar grid':'',GX1,y-14,19,600,SIG,1,0,{ls:0.5,align:'right'}); }
+    // caption row at bottom
+    const cb=t<7.5?'Setiap bar = satu pelanggan menunggu.':(t<10.5?'Bot membalas. Satu baris, satu jam.':'Semua terjawab.');
+    caption(cb,M,GY1+80,snap(t,t<7.5?5.5:(t<10.5?7.5:10.5),.25),INK,exitP);
+    // knife-cut grid lines on merge
+  }
+
+  // ===== 3. BLOCK → FRAME 12–14.5 =====
+  if(t>=12.0 && t<15.0){
+    const ex=E(seg(t,11.5,12.0)); const ex2=E(seg(t,12.0,12.5));
+    const x=lerp(BX0,0,ex2), y=lerp(GY0-(PITCH-BARH)/2, 0, ex2);
+    const w=lerp(BW,W,ex2), h=lerp(ROWS*PITCH+0.5,H,ex2);
+    const wipe=E(seg(t,14.5,15.0));              // paper returns by a wipe from the top
+    ctx.fillStyle=SIG; ctx.fillRect(x,y+ wipe*h*0, w, h*(1-wipe)+ (wipe>0?0:0));
+    if(wipe>0){ ctx.fillStyle=PAGE; ctx.fillRect(0,0,W,H*wipe); ctx.fillStyle=SIG; ctx.fillRect(0,H*wipe,W,H*(1-wipe)); }
+    const inkOn=t<15.0;
+    if(inkOn){
+      reveal('Dibalas.',M-8,1010,238,800,INK,snap(t,12.5,.25),E(seg(t,14.5,14.75)));
+      reveal('Bot CS WhatsApp.',M,1180,66,700,INK,snap(t,13.0,.25),E(seg(t,14.5,14.75)));
+      reveal('Siaga 24 jam.',M,1260,66,700,INK,snap(t,13.5,.25),E(seg(t,14.5,14.75)));
+      caption('02:17  —  DIBALAS',M,110,snap(t,13.0,.25),INK,E(seg(t,14.5,14.75)));
+    }
+  }
+  // ===== 4. END 15–16 =====
+  if(t>=14.9){
+    ctx.fillStyle=PAGE; if(t>=15.0) ctx.fillRect(0,0,W,H);
+    reveal('24 jam.',M-6,1500,240,800,INK,snap(t,15.0,.25));
+    const dp=snap(t,15.5,.25); ctx.fillStyle=SIG; ctx.fillRect(M,1560,56*dp,56*dp);
+    caption('Bot CS WhatsApp  ·  n8n + Claude',M,200,snap(t,15.25,.25));
+  }
+}
+
+// ---------- the exception: sweep progress (linear, pauses mid-flight) ----------
+function sweepProg(t){
+  if(t<7.5) return 0; if(t>=10.5) return 1;
+  if(t<9.0) return 0.5*(t-7.5)/1.5;
+  if(t<9.25) return 0.5;
+  return 0.5+0.5*(t-9.25)/1.25;
+}
+function rowFlipT(i){ // time the sweep crosses the row centre
+  const target=(i+0.5)/ROWS;
+  if(target<=0.5) return 7.5+target/0.5*1.5;
+  return 9.25+(target-0.5)/0.5*1.25;
+}
+
+window.render = t => frame(t);
+(async()=>{
+  await Promise.all([300,500,600,700,800].map(w=>document.fonts.load(`${w} 40px Inter`)));
+  await document.fonts.ready;
+  frame(0); window.READY = true;
+})();
+</script></body></html>
