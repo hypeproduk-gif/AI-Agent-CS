@@ -38,6 +38,12 @@ Pola pemenang 14 hari (per iklan): "PS 8 IPA?" (SD, CPP Rp81.960 dan Rp105.700),
 ## Tingkat pause (keputusan pemilik)
 Yang di-OFF adalah seluruh campaign, bukan per creative, karena campaign dengan CPP jelek dianggap sudah punya sinyal buruk. Iklan terbaik dari campaign yang di-OFF boleh disalin ke campaign baru (sinyal baru), bukan campaign lamanya diaktifkan lagi.
 
+## Optimizer otomatis (dibangun 2026-12-18)
+Folder `optimizer/`: `optimizer.workflow.json` (build: `node optimizer/build.js`, tes: `node optimizer/test.js`).
+Jalan 23:30 WIB pada tanggal habis dibagi 3 (sebelum aturan jam 00), laporan ke Telegram sesudah dijalankan.
+Pasang: (1) buat token Meta baru dengan `ads_read` + `ads_management`, ganti Value credential "Meta Ads Komando"; (2) impor workflow, pilih credential Meta Ads Komando di node Ambil Data Meta, Jalankan, Atur Salinan, dan "telegram auto meta" di node Kirim; (3) Execute workflow sekali untuk uji (manual = tanpa batas tanggal), lalu Publish. Mode uji: ubah `DRY_RUN = true` di node Putusan.
+Aturan: spend 3 hari < 2x batas = ditahan; 0 purchase atau CPP 3 hari > 1,5x batas = pause + #OFF; CPP 3 dan 7 hari <= batas dan >= 2 purchase = budget +25%; pemenang >= 3 purchase disalin (PAUSED lalu diaktifkan Rp150.000/hari), maks 1 salinan per jalan, jeda 6 hari per jenjang; pause yang belum #OFF dan CPP 7 hari jelek diberi #OFF.
+
 ## Langkah berikutnya
 1. (Selesai) Semua kriteria terisi.
 2. Jalankan Tahap A (audit baca-saja) dengan batas di atas.
