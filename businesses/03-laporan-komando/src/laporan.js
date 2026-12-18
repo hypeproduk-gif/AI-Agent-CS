@@ -51,16 +51,12 @@ reqs.forEach((rq, i) => {
     return;
   }
   const rows = body.data || [];
-  if (acc.affPrefix) {
-    // Campaign affiliate: nama diawali "AFF" lalu spasi/-/_/: (mis. "AFF SEMBAKO", "AFF-sembako").
-    const isAff = (r) => /^aff[\s\-_:.]/i.test(String(r.campaign_name).trim());
-    const aff = rows.filter(isAff);
-    const own = rows.filter((r) => !isAff(r));
-    groups[key].parts.push(block(acc.name + ' - ' + acc.segment, own, false));
-    groups[key].parts.push(block(acc.name + ' - Shopee Affiliate (AFF)', aff, true));
-  } else {
-    groups[key].parts.push(block(acc.name + ' - ' + acc.segment, rows, false));
-  }
+  // Campaign affiliate: nama memuat kata "AFF" di posisi mana pun (mis. "AFF SEMBAKO", "SEMBAKO - AFF"); "AFFINITY" tidak ikut.
+  const isAff = (r) => /(^|[^a-z0-9])aff([^a-z0-9]|$)/i.test(String(r.campaign_name));
+  const aff = rows.filter(isAff);
+  const own = rows.filter((r) => !isAff(r));
+  groups[key].parts.push(block(acc.name + ' - ' + acc.segment, own, false));
+  if (aff.length) groups[key].parts.push(block(acc.name + ' - Shopee Affiliate (AFF)', aff, true));
 });
 
 return Object.keys(groups).map((k) => {

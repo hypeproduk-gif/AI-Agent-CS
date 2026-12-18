@@ -2,7 +2,7 @@
 const GRAPH_VERSION = 'v24.0';
 const ACCOUNTS = [
   { id: '918717105876251', name: 'PARENTING', segment: 'Produk Digital' },
-  { id: '1943338766018482', name: 'SKINCARE', segment: 'Produk Fisik', affPrefix: 'AFF-' },
+  { id: '1943338766018482', name: 'SKINCARE', segment: 'Produk Fisik' },
 ];
 
 const ctx = $input.first().json;
