@@ -9,12 +9,26 @@ Untuk campaign baru SKINCARE. Angle sengaja berbeda dari 6SELLER (satu hari pack
 - Klaim aman dipakai: bantu memudarkan flek dan bekas jerawat, kulit tampak cerah, tekstur tidak perih. Jangan klaim hilang total, permanen, atau medis.
 - Tanggal kedaluwarsa dari ide lama: Desember 2028. Cek ke kemasan asli sebelum dipakai di video.
 
-## Yang harus diisi sebelum generate
-1. Foto referensi pot asli (depan, tutup, label) dan boks paket. Blok `[PRODUCT]` di bawah harus diganti dari foto itu: bentuk, ukuran cm, warna, letak label. Tanpa foto, hasil generate akan menebak kemasan.
-2. Tanggal kedaluwarsa yang tertera di kemasan.
-3. Warna latar: hindari keluarga warna creative yang sedang jalan (cek Ads Manager).
+## Detail produk dari foto asli (diterima 18 Des 2026)
+Blok `[PRODUCT]` untuk semua prompt di bawah:
 
-Blok `[PRODUCT]` (isi dari foto): `[small jar, diameter ~X cm, height ~Y cm, lid colour, label position, side without label]`. Scale: `[jar sits in a palm / next to a phone ~15 x 7 cm]`.
+```
+PRODUCT: a small round cosmetic jar, diameter about 3 cm, height about 2 cm. Clear acrylic jar body, white ribbed screw cap. The cap top carries a round pink label with a thin dark ring: white curved banner at the top reading "FILOMALL BEAUTY" in black capitals with a small gold "F" crest below it, large black script text "Salep Glowing" in the middle, small text "Expired Date : Desember 2028" under it, and a white curved banner at the bottom reading "Memudarkan Flek - Wajah Glowing & Bersih". Pale butter-yellow smooth cream inside, 5 grams, a soft swirl peak on the surface when open. The side of the jar has no label.
+SCALE: the jar is small enough to sit in the middle of a palm and is held between thumb and two fingers.
+```
+
+Paket (boks): kraft cokelat berbentuk mailer (tutup lipat), isi tisu putih tipis, dua pot FILO. Versi bonus: satu tube putih (sunscreen) dan satu pulpen hitam (eyeliner).
+
+Peringatan dari foto:
+- Foto pot berlabel "Desember 2026" dan teks "Mencerahkan Flek" (gambar pot dengan krim kuning pekat dan foto pot di tangan dengan latar mobil merah) adalah kemasan lama. Jangan dipakai di iklan. Tanggalnya jatuh bulan ini dan teksnya berbeda dari label sekarang.
+- Pakai hanya yang berlabel "Desember 2028" dan "Memudarkan Flek - Wajah Glowing & Bersih".
+- Foto meja admin dengan layar WhatsApp: layar sudah blur, aman. Pastikan tetap blur di video.
+
+Foto yang cocok jadi start frame per ide: rak bertingkat penuh pot (Ide 1), jari menyentuh krim di pot terbuka (Ide 2), tray + HP blur (Ide 3 sebagai latar), kardus berisi 48 pot (Ide 4), tumpukan boks paket dengan resi blur (Ide 5), meja kosong dengan tray dan lakban (Ide 6), boks terbuka berisi dua pot, tube, eyeliner (Ide 7).
+
+## Yang masih dibutuhkan
+1. Generate video: Higgsfield punya 0 kredit (paket free). ElevenLabs punya kredit, tetapi dari sesi ini tidak bisa memakai foto lokal sebagai referensi. Pilihan: isi kredit Higgsfield, atau generate di Google Flow dengan prompt di bawah dan foto di atas.
+2. Warna latar: hindari keluarga warna creative yang sedang jalan (cek Ads Manager).
 
 ## Prioritas tes
 1. Ide 1 Rak stok (⭐ pertama)
