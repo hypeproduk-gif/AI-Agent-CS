@@ -45,6 +45,12 @@ Jalan 23:30 WIB pada tanggal habis dibagi 3 (sebelum aturan jam 00), laporan ke 
 Pasang: (1) buat token Meta baru dengan `ads_read` + `ads_management`, ganti Value credential "Meta Ads Komando"; (2) impor workflow, pilih credential Meta Ads Komando di node Ambil Data Meta, Jalankan, Atur Salinan, dan "telegram auto meta" di node Kirim; (3) Execute workflow sekali untuk uji (manual = tanpa batas tanggal), lalu Publish. Mode uji: ubah `DRY_RUN = true` di node Putusan.
 Aturan: spend 3 hari < 2x batas = ditahan; 0 purchase atau CPP 3 hari > 1,5x batas = pause + #OFF; CPP 3 dan 7 hari <= batas dan >= 2 purchase = budget +25%; pemenang >= 3 purchase disalin (PAUSED lalu diaktifkan Rp150.000/hari), maks 1 salinan per jalan, jeda 6 hari per jenjang; pause yang belum #OFF dan CPP 7 hari jelek diberi #OFF.
 
+## Izin tetap: buat campaign baru, angle baru, creative baru (pemilik, 2026-12-18)
+Selain laporan 23:30, analisis 3 hari dan 7 hari, off campaign, dan duplikat creative pemenang, tugas rutin juga membuat campaign baru dengan angle baru, ad copy baru, dan creative baru. Ini keharusan, tidak menunggu persetujuan pemilik. Pemilik hanya menerima laporan setelah dikerjakan.
+Pembagian kerja: aturan on/off, naik budget, dan duplikat berjalan otomatis di n8n (optimizer). Pembuatan creative dan campaign baru dikerjakan Claude di sesi, karena Higgsfield, Canva, ElevenLabs dan Meta Ads MCP hanya bisa dipakai dari chat, tidak dari n8n.
+Pagar pengaman tetap: campaign baru mulai Rp150.000 per hari, tidak pernah hapus, hanya pause. Pola dasar: angle dari pemenang (SELLER POV, PS pertanyaan, PARENT), satu angle satu creative, gaya berbeda dari yang sudah mati.
+Dijalankan 2026-12-18: SKINCARE "SALGLOW SELLER V2 18DES" (6SELLER, 7SELLER, MOTION 2, MOTION 4, Rp150.000 per hari). "SalGlow-12Aug-CPR-Testing" di-OFF.
+
 ## Langkah berikutnya
 1. (Selesai) Semua kriteria terisi.
 2. Jalankan Tahap A (audit baca-saja) dengan batas di atas.
