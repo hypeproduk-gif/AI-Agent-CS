@@ -23,9 +23,10 @@
         if (/run_status/.test(et)) {
           const ns = ex.run_status ? num(ex.run_status.new_value) : NaN;
           const t = String(newV || '');
-          let off = ns === 2 || (isNaN(ns) && /paus|dijeda|nonaktif|tidak aktif|inactive|off/i.test(t));
-          let on = ns === 1 || (isNaN(ns) && /^(active|aktif)$/i.test(t.trim()));
-          if (off) label = 'OFF'; else if (on) label = 'ON'; else continue;
+          const offT = /paus|dijeda|nonaktif|tidak aktif|not active|inactive|\boff\b/i.test(t);
+          const onT = /^(active|aktif)$/i.test(t.trim());
+          if (offT) label = 'OFF'; else if (onT) label = 'ON'; else if (ns === 1) label = 'ON'; else if (ns === 2) label = 'OFF';
+          else { label = 'STATUS LAIN'; detail = t + (isNaN(ns) ? '' : ' (kode ' + ns + ')'); }
           if (r.object_type === 'AD') label += ' (ad)';
         } else if (/budget/.test(et)) {
           const a = num(oldV); const b = num(newV);
@@ -34,6 +35,7 @@
           detail = rp(a) + ' -> ' + rp(b) + ' (' + (b > a ? '+' : '') + Math.round((b / a - 1) * 100) + '%)';
         } else if (/bid/.test(et)) {
           const a = num(oldV); const b = num(newV);
+          if (String(oldV) === String(newV)) continue;
           if (!isNaN(a) && !isNaN(b) && a !== b) { label = b > a ? 'NAIK BID' : 'TURUN BID'; detail = rp(a) + ' -> ' + rp(b); }
           else if (oldV !== null && oldV !== undefined && oldV !== '') { label = 'UBAH BID'; detail = String(oldV) + ' -> ' + String(newV || ''); }
           else continue; // set awal saat objek dibuat, bukan perubahan
