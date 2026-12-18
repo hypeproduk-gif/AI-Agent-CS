@@ -27,6 +27,10 @@ Naikkan purchase dengan CPP sesuai kriteria pemilik, dan naikkan spend tiap 3 ha
 - Campaign AFF (affiliate): TIDAK diubah otomatis (keputusan pemilik: dibiarkan tetap, ROAS sekitar 1 yaitu komisi kira-kira setara spend). Hanya dilaporkan (spend, klik, CPC). Ide lanjutan: catat komisi per campaign agar ROAS tiap campaign AFF terlihat.
 - Asumsi: jenjang SD/SMP dibaca dari nama campaign ("SD" / "SMP").
 
+## Mode kerja (keputusan pemilik 2026-12-18)
+Otomatis penuh tanpa menunggu persetujuan. Aturan di atas adalah izin tetap. Hasil dilaporkan ke Telegram setelah dijalankan. Pagar pengaman tetap: hanya pause dan naik/turun budget 20-30%, tidak pernah hapus, maksimal 1 kali ubah budget per campaign per 3 hari, semua perubahan dicatat.
+Dijalankan 2026-12-18: pause SD ANGLE PS, 4DES TKA SMP MOTION CPR, TKA SD MANUAL (PARENTING).
+
 ## Langkah berikutnya
 1. (Selesai) Semua kriteria terisi.
 2. Jalankan Tahap A (audit baca-saja) dengan batas di atas.
