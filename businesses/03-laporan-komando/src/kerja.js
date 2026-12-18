@@ -11,7 +11,7 @@
     rqs.forEach((rq, i) => {
       const rows = (resps[i] && resps[i].data) || [];
       const tipe = {};
-      const lines = [];
+      const grup = {};
       for (const r of rows) {
         if (String(r.actor_id) === '0') continue; // perubahan sistem Meta (review, delivery) tidak dihitung
         const et = String(r.event_type || '');
@@ -22,10 +22,11 @@
         let label = null; let detail = '';
         if (/run_status/.test(et)) {
           const ns = ex.run_status ? num(ex.run_status.new_value) : NaN;
-          const off = /pause|off|nonaktif/i.test(String(newV)) || ns === 2;
-          const on = /^active|aktif$/i.test(String(newV)) || ns === 1;
+          const t = String(newV || '');
+          let off = ns === 2 || (isNaN(ns) && /paus|dijeda|nonaktif|tidak aktif|inactive|off/i.test(t));
+          let on = ns === 1 || (isNaN(ns) && /^(active|aktif)$/i.test(t.trim()));
           if (off) label = 'OFF'; else if (on) label = 'ON'; else continue;
-          if (/ad_run|^update_ad_run/.test(et) && r.object_type === 'AD') label += ' (ad)';
+          if (r.object_type === 'AD') label += ' (ad)';
         } else if (/budget/.test(et)) {
           const a = num(oldV); const b = num(newV);
           if (isNaN(a) || isNaN(b) || a === b) continue;
@@ -34,16 +35,21 @@
         } else if (/bid/.test(et)) {
           const a = num(oldV); const b = num(newV);
           if (!isNaN(a) && !isNaN(b) && a !== b) { label = b > a ? 'NAIK BID' : 'TURUN BID'; detail = rp(a) + ' -> ' + rp(b); }
-          else { label = 'UBAH BID'; detail = String(oldV || '') + ' -> ' + String(newV || ''); }
+          else if (oldV !== null && oldV !== undefined && oldV !== '') { label = 'UBAH BID'; detail = String(oldV) + ' -> ' + String(newV || ''); }
+          else continue; // set awal saat objek dibuat, bukan perubahan
         } else if (/^create_(campaign|ad_set|ad)$/.test(et)) {
           label = /copy/i.test(String(nama)) ? 'DUPLIKAT' : 'BARU ' + et.replace('create_', '').replace('_', ' ');
         } else continue;
         tipe[label] = (tipe[label] || 0) + 1;
         total[label] = (total[label] || 0) + 1;
-        lines.push(jam(r.event_time || r.created_time) + ' ' + label + ' - ' + nama + (detail ? ' [' + detail + ']' : ''));
+        (grup[label] = grup[label] || []).push(nama + (detail ? ' [' + detail + ']' : ''));
       }
       const ringkas = Object.keys(tipe).map((k) => k + ' ' + tipe[k]).join(', ') || 'tidak ada perubahan';
-      parts.push(rq.acc.name + ' (' + rq.acc.segment + '): ' + ringkas + (lines.length ? '\n' + lines.slice(0, 20).join('\n') + (lines.length > 20 ? '\n...dan ' + (lines.length - 20) + ' lagi' : '') : ''));
+      const isi = Object.keys(grup).map((k) => {
+        const uniq = grup[k].filter((x, i, arr) => arr.indexOf(x) === i);
+        return k + ' (' + uniq.length + '): ' + uniq.slice(0, 12).join('; ') + (uniq.length > 12 ? '; ...+' + (uniq.length - 12) : '');
+      });
+      parts.push(rq.acc.name + ' (' + rq.acc.segment + '): ' + ringkas + (isi.length ? '\n' + isi.join('\n') : ''));
     });
     const first = rqs[0];
     const tgl = (u) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date(u * 1000));
