@@ -26,6 +26,13 @@ if (!OWNER_CHAT_ID) {
 }
 if (chatId !== OWNER_CHAT_ID) return [];
 
+const kj = /^\/kerja(\d{1,2})?$/.exec(cmd);
+if (kj) {
+  const arg = text.split(/\s+/)[1];
+  const n = parseInt(kj[1] || (/^\d{1,2}$/.test(arg || '') ? arg : '7'), 10);
+  if (n >= 1 && n <= 90) return [{ json: { chatId, action: 'kerja', days: n, silent: false } }];
+}
+
 switch (cmd) {
   case '/ping':
     return [{ json: { chatId, action: 'balas', text: 'Komando aktif. ' + new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB' } }];
@@ -40,6 +47,6 @@ switch (cmd) {
     const m = /^\/laporan(\d{1,2})$/.exec(cmd) || (cmd === '/laporan' && /^\d{1,2}$/.test(text.split(/\s+/)[1] || '') ? [0, text.split(/\s+/)[1]] : null);
     const n = m ? parseInt(m[1], 10) : 0;
     if (n >= 1 && n <= 90) return [{ json: { chatId, action: 'laporan', periods: [n], silent: false } }];
-    return [{ json: { chatId, action: 'balas', text: 'Perintah:\n/ping - cek bot aktif\n/laporan - kemarin\n/laporan3 - 3 hari terakhir\n/laporan7 - 7 hari terakhir\n/laporan 14 atau /laporan14 - N hari terakhir (1-90)\n/id - chat ID' } }];
+    return [{ json: { chatId, action: 'balas', text: 'Perintah:\n/ping - cek bot aktif\n/laporan - kemarin\n/laporan3 - 3 hari terakhir\n/laporan7 - 7 hari terakhir\n/laporan 14 atau /laporan14 - N hari terakhir (1-90)\n/kerja7 (atau /kerja3, /kerja 14) - apa yang dikerjakan agen: OFF, naik/turun budget dan bid, duplikat\n/id - chat ID' } }];
   }
 }

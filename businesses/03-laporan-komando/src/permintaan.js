@@ -10,6 +10,15 @@ const fmt = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }
 const DAY = 86400000;
 const now = Date.now();
 const out = [];
+if (ctx.action === 'kerja') {
+  const since = Math.floor((now - DAY * ctx.days) / 1000);
+  const until = Math.floor(now / 1000);
+  for (const acc of ACCOUNTS) {
+    const q = ['fields=' + encodeURIComponent('event_type,translated_event_type,actor_id,actor_name,object_id,object_name,object_type,extra_data,event_time'), 'since=' + since, 'until=' + until, 'limit=500'].join('&');
+    out.push({ json: { kind: 'kerja', chatId: ctx.chatId, days: ctx.days, since, until, acc, url: 'https://graph.facebook.com/' + GRAPH_VERSION + '/act_' + acc.id + '/activities?' + q } });
+  }
+  return out;
+}
 for (const days of ctx.periods) {
   const since = fmt(new Date(now - DAY * days));
   const until = fmt(new Date(now - DAY));

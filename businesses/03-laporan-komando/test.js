@@ -39,4 +39,19 @@ assert.ok(t1.includes('Shopee Affiliate (AFF)') && t1.includes('1200 klik') && t
 assert.ok(t1.includes('FISIK-1') && !t1.includes('AFF SEMBAKO: Rp150.000, 0 purchase') && t1.includes('AFFINITY-X'), t1);
 const t7 = out.find((o) => o.json.text.startsWith('LAPORAN 7 HARI')).json.text;
 assert.ok(t7.includes('PERINGATAN PARENTING') && t7.includes('Token invalid'), t7);
+
+// /kerja
+assert.strictEqual(run('router.js', tg(198044928, '/kerja7'))[0].json.days, 7);
+assert.strictEqual(run('router.js', tg(198044928, '/kerja'))[0].json.days, 7);
+assert.strictEqual(run('router.js', tg(198044928, '/kerja 14'))[0].json.days, 14);
+const kreq = run('permintaan.js', [{ action: 'kerja', chatId: '1', days: 3 }]).map((i) => i.json);
+assert.strictEqual(kreq.length, 2); assert.ok(kreq[0].url.includes('/activities?') && kreq[0].kind === 'kerja');
+const ev = (et, actor, name, ex, ot) => ({ event_type: et, actor_id: actor, object_name: name, object_type: ot || 'CAMPAIGN', event_time: 1797600000, extra_data: JSON.stringify(ex) });
+const kresp = [
+  { data: [ev('update_campaign_run_status', '5', 'X #OFF', { old_value: 'Active', new_value: 'Paused', run_status: { old_value: 1, new_value: 2 } }), ev('update_campaign_budget', '5', 'Y', { old_value: 100000, new_value: 125000 }), ev('update_ad_run_status', '0', 'MOTION 2', { new_value: 'Active' }, 'AD'), ev('create_campaign', '5', 'Z - Copy', {}), ev('update_ad_set_bid_amount', '5', 'S', { old_value: 5000, new_value: 4000 }, 'ADSET')] },
+  { data: [] },
+];
+const kout = run('kerja.js', kresp, { 'Susun Permintaan': kreq });
+assert.ok(/OFF 1/.test(kout[0].json.text) && /NAIK BUDGET 1/.test(kout[0].json.text) && /DUPLIKAT 1/.test(kout[0].json.text) && /TURUN BID 1/.test(kout[0].json.text));
+assert.ok(!/MOTION 2/.test(kout[0].json.text)); // perubahan sistem Meta (actor 0) tidak dihitung
 console.log(t1 + '\n\n' + t7 + '\n\nSemua tes lolos.');

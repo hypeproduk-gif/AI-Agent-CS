@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const read = (f) => fs.readFileSync(path.join(__dirname, 'src', f), 'utf8');
 const code = (id, name, file, pos) => ({
-  parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: read(file) },
+  parameters: { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: [].concat(file).map(read).join('\n') },
   type: 'n8n-nodes-base.code', typeVersion: 2, position: pos, id, name,
 });
 const wf = {
@@ -12,10 +12,10 @@ const wf = {
     { parameters: { updates: ['message', 'callback_query'], additionalFields: {} }, type: 'n8n-nodes-base.telegramTrigger', typeVersion: 1.1, position: [0, 0], id: 'komando-trigger', name: 'Telegram Trigger', webhookId: '5b1e0d6e-7c1a-4f0e-9a52-3c8f7d2a1b10' },
     { parameters: { rule: { interval: [{ field: 'days', daysInterval: 1, triggerAtHour: 3 }] } }, type: 'n8n-nodes-base.scheduleTrigger', typeVersion: 1.2, position: [0, 220], id: 'komando-jadwal', name: 'Jadwal 03:00' },
     code('komando-router', 'Router', 'router.js', [260, 100]),
-    { parameters: { conditions: { options: { caseSensitive: true, leftValue: '', typeValidation: 'strict' }, conditions: [{ id: 'c1', leftValue: '={{ $json.action }}', rightValue: 'laporan', operator: { type: 'string', operation: 'equals' } }], combinator: 'and' }, options: {} }, type: 'n8n-nodes-base.if', typeVersion: 2.2, position: [520, 100], id: 'komando-if', name: 'Laporan?' },
+    { parameters: { conditions: { options: { caseSensitive: true, leftValue: '', typeValidation: 'strict' }, conditions: [{ id: 'c1', leftValue: '={{ $json.action }}', rightValue: 'laporan|kerja', operator: { type: 'string', operation: 'regex' } }], combinator: 'and' }, options: {} }, type: 'n8n-nodes-base.if', typeVersion: 2.2, position: [520, 100], id: 'komando-if', name: 'Laporan?' },
     code('komando-permintaan', 'Susun Permintaan', 'permintaan.js', [780, 0]),
     { parameters: { method: 'GET', url: '={{ $json.url }}', authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth', options: { response: { response: { neverError: true } } } }, type: 'n8n-nodes-base.httpRequest', typeVersion: 4.2, position: [1040, 0], id: 'komando-meta', name: 'Ambil Data Meta', onError: 'continueRegularOutput' },
-    code('komando-laporan', 'Susun Laporan', 'laporan.js', [1300, 0]),
+    code('komando-laporan', 'Susun Laporan', ['kerja.js', 'laporan.js'], [1300, 0]),
     { parameters: { chatId: '={{ $json.chatId }}', text: '={{ $json.text }}', additionalFields: { appendAttribution: false, disable_notification: '={{ $json.silent === true }}' } }, type: 'n8n-nodes-base.telegram', typeVersion: 1.2, position: [1560, 100], id: 'komando-kirim', name: 'Kirim' },
   ],
   pinData: {},

@@ -1,0 +1,54 @@
+// Laporan kerja agen dari Activity Log Meta (/kerja3, /kerja7, /kerja N). Menangkap semua perubahan oleh manusia/agen, bukan sistem Meta.
+{
+  const rqs = $('Susun Permintaan').all().map((i) => i.json);
+  if (rqs.length && rqs[0].kind === 'kerja') {
+    const resps = $input.all().map((i) => i.json);
+    const rp = (n) => 'Rp' + Math.round(n).toLocaleString('id-ID');
+    const jam = (t) => { const d = new Date(typeof t === 'number' || /^\d+$/.test(String(t)) ? Number(t) * 1000 : t); return new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(d).replace(',', ''); };
+    const num = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));
+    const parts = [];
+    const total = {};
+    rqs.forEach((rq, i) => {
+      const rows = (resps[i] && resps[i].data) || [];
+      const tipe = {};
+      const lines = [];
+      for (const r of rows) {
+        if (String(r.actor_id) === '0') continue; // perubahan sistem Meta (review, delivery) tidak dihitung
+        const et = String(r.event_type || '');
+        let ex = {};
+        try { ex = typeof r.extra_data === 'string' ? JSON.parse(r.extra_data) : (r.extra_data || {}); } catch (e) { ex = {}; }
+        const nama = r.object_name || r.object_id;
+        const oldV = ex.old_value; const newV = ex.new_value;
+        let label = null; let detail = '';
+        if (/run_status/.test(et)) {
+          const ns = ex.run_status ? num(ex.run_status.new_value) : NaN;
+          const off = /pause|off|nonaktif/i.test(String(newV)) || ns === 2;
+          const on = /^active|aktif$/i.test(String(newV)) || ns === 1;
+          if (off) label = 'OFF'; else if (on) label = 'ON'; else continue;
+          if (/ad_run|^update_ad_run/.test(et) && r.object_type === 'AD') label += ' (ad)';
+        } else if (/budget/.test(et)) {
+          const a = num(oldV); const b = num(newV);
+          if (isNaN(a) || isNaN(b) || a === b) continue;
+          label = b > a ? 'NAIK BUDGET' : 'TURUN BUDGET';
+          detail = rp(a) + ' -> ' + rp(b) + ' (' + (b > a ? '+' : '') + Math.round((b / a - 1) * 100) + '%)';
+        } else if (/bid/.test(et)) {
+          const a = num(oldV); const b = num(newV);
+          if (!isNaN(a) && !isNaN(b) && a !== b) { label = b > a ? 'NAIK BID' : 'TURUN BID'; detail = rp(a) + ' -> ' + rp(b); }
+          else { label = 'UBAH BID'; detail = String(oldV || '') + ' -> ' + String(newV || ''); }
+        } else if (/^create_(campaign|ad_set|ad)$/.test(et)) {
+          label = /copy/i.test(String(nama)) ? 'DUPLIKAT' : 'BARU ' + et.replace('create_', '').replace('_', ' ');
+        } else continue;
+        tipe[label] = (tipe[label] || 0) + 1;
+        total[label] = (total[label] || 0) + 1;
+        lines.push(jam(r.event_time || r.created_time) + ' ' + label + ' - ' + nama + (detail ? ' [' + detail + ']' : ''));
+      }
+      const ringkas = Object.keys(tipe).map((k) => k + ' ' + tipe[k]).join(', ') || 'tidak ada perubahan';
+      parts.push(rq.acc.name + ' (' + rq.acc.segment + '): ' + ringkas + (lines.length ? '\n' + lines.slice(0, 20).join('\n') + (lines.length > 20 ? '\n...dan ' + (lines.length - 20) + ' lagi' : '') : ''));
+    });
+    const first = rqs[0];
+    const tgl = (u) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date(u * 1000));
+    let text = 'KERJA AGEN ' + first.days + ' HARI ' + tgl(first.since) + ' s/d ' + tgl(first.until) + '\nTotal: ' + (Object.keys(total).map((k) => k + ' ' + total[k]).join(', ') || 'tidak ada perubahan') + '\n\n' + parts.join('\n\n');
+    if (text.length > 3900) text = text.slice(0, 3900) + '\n...(dipotong)';
+    return [{ json: { chatId: first.chatId, text, silent: false } }];
+  }
+}
