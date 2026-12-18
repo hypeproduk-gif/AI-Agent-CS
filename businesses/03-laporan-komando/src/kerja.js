@@ -18,6 +18,7 @@
         let ex = {};
         try { ex = typeof r.extra_data === 'string' ? JSON.parse(r.extra_data) : (r.extra_data || {}); } catch (e) { ex = {}; }
         const nama = r.object_name || r.object_id;
+        const isAff = /(^|[^a-z0-9])aff([^a-z0-9]|$)/i.test(String(nama));
         const oldV = ex.old_value; const newV = ex.new_value;
         let label = null; let detail = '';
         if (/run_status/.test(et)) {
@@ -40,9 +41,10 @@
           if (!isNaN(a) && !isNaN(b) && a !== b) { label = b > a ? 'NAIK BID' : 'TURUN BID'; detail = rp(a) + ' -> ' + rp(b); }
           else if (oldV !== null && oldV !== undefined && oldV !== '') { label = 'UBAH BID'; detail = String(oldV) + ' -> ' + String(newV || ''); }
           else continue; // set awal saat objek dibuat, bukan perubahan
-        } else if (/^create_(campaign|ad_set|ad)$/.test(et)) {
-          label = /copy/i.test(String(nama)) ? 'DUPLIKAT' : 'BARU ' + et.replace('create_', '').replace('_', ' ');
+        } else if (/^create_(campaign_group|campaign|ad_set|adset|ad)$/.test(et)) {
+          label = /copy/i.test(String(nama)) ? 'DUPLIKAT' : 'BARU ' + et.replace('create_', '').replace('campaign_group', 'campaign').replace('adset', 'ad set').replace('_', ' ');
         } else continue;
+        if (isAff && /^(ON|OFF)/.test(label)) continue; // AFF diatur aturan tengah malam pemilik, bukan agen
         tipe[label] = (tipe[label] || 0) + 1;
         total[label] = (total[label] || 0) + 1;
         (grup[label] = grup[label] || []).push(nama + (detail ? ' [' + detail + ']' : ''));
