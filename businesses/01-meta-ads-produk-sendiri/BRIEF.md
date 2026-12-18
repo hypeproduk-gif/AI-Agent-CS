@@ -35,6 +35,9 @@ Dijalankan 2026-12-18: pause SD ANGLE PS, 4DES TKA SMP MOTION CPR, TKA SD MANUAL
 Campaign dengan CPP jelek selama 3 hari: pause DAN tambahkan " #OFF" di akhir nama, agar tidak ikut aktif lagi oleh aturan jam 00 berikutnya. Setelah itu saya merancang campaign pengganti (creative, budget, dll) dari pola pemenang lalu menjalankannya sendiri.
 Pola pemenang 14 hari (per iklan): "PS 8 IPA?" (SD, CPP Rp81.960 dan Rp105.700), "5agus tka smp b parent" (SMP, 7 purchase, CPP Rp58.880, di bawah batas Rp79.200). Gaya PS dan PARENT (orang tua) lebih menang dibanding MOTION.
 
+## Tingkat pause (keputusan pemilik)
+Yang di-OFF adalah seluruh campaign, bukan per creative, karena campaign dengan CPP jelek dianggap sudah punya sinyal buruk. Iklan terbaik dari campaign yang di-OFF boleh disalin ke campaign baru (sinyal baru), bukan campaign lamanya diaktifkan lagi.
+
 ## Langkah berikutnya
 1. (Selesai) Semua kriteria terisi.
 2. Jalankan Tahap A (audit baca-saja) dengan batas di atas.
