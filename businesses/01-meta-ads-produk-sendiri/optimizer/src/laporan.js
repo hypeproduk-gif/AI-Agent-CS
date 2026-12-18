@@ -23,7 +23,7 @@ put.forEach((p, i) => {
   baris.push(s);
 });
 
-let teks = 'OPTIMASI PARENTING ' + ctx.tanggal + '\n\n';
+let teks = 'OPTIMASI META (PARENTING + SKINCARE) ' + ctx.tanggal + '\n\n';
 if (ctx.galat && ctx.galat.length) teks += 'PERINGATAN gagal ambil data: ' + ctx.galat.join('; ') + '\n';
 else if (ctx.dry && ctx.rencana) teks += 'MODE UJI (tidak mengubah apa pun). Rencana:\n- ' + ctx.rencana.join('\n- ') + '\n';
 else if (!baris.length) teks += 'Tidak ada perubahan.\n';

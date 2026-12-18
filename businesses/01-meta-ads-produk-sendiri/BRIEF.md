@@ -38,7 +38,8 @@ Pola pemenang 14 hari (per iklan): "PS 8 IPA?" (SD, CPP Rp81.960 dan Rp105.700),
 ## Tingkat pause (keputusan pemilik)
 Yang di-OFF adalah seluruh campaign, bukan per creative, karena campaign dengan CPP jelek dianggap sudah punya sinyal buruk. Iklan terbaik dari campaign yang di-OFF boleh disalin ke campaign baru (sinyal baru), bukan campaign lamanya diaktifkan lagi.
 
-## Optimizer otomatis (dibangun 2026-12-18)
+## Optimizer otomatis (dibangun 2026-12-18; diperluas ke SKINCARE)
+Berlaku untuk SEMUA campaign non-AFF di PARENTING dan SKINCARE. SKINCARE: batas CPP Rp87.000 untuk semua campaign. PARENTING: SD/SMP sesuai nama, campaign digital tanpa label memakai batas SD (Rp63.200).
 Folder `optimizer/`: `optimizer.workflow.json` (build: `node optimizer/build.js`, tes: `node optimizer/test.js`).
 Jalan 23:30 WIB pada tanggal habis dibagi 3 (sebelum aturan jam 00), laporan ke Telegram sesudah dijalankan.
 Pasang: (1) buat token Meta baru dengan `ads_read` + `ads_management`, ganti Value credential "Meta Ads Komando"; (2) impor workflow, pilih credential Meta Ads Komando di node Ambil Data Meta, Jalankan, Atur Salinan, dan "telegram auto meta" di node Kirim; (3) Execute workflow sekali untuk uji (manual = tanpa batas tanggal), lalu Publish. Mode uji: ubah `DRY_RUN = true` di node Putusan.
