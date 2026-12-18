@@ -18,14 +18,18 @@ Naikkan purchase dengan CPP sesuai kriteria pemilik, dan naikkan spend tiap 3 ha
 - **Tahap B (setelah kriteria tertulis di sini):** pengoptimal terjadwal tiap 3 hari. Naikkan budget pemenang bertahap (maks ~20-30% per langkah), pause yang melewati batas CPP, buat creative baru dari pola pemenang. Campaign/iklan baru PAUSED kecuali kriteria di atas mengizinkan langsung aktif.
 - Laporan hasil dikirim lewat `03-laporan-komando`.
 
-## Kriteria (diisi pemilik)
-- CPP maks: _
-- Spend harian saat ini: _
-- Target kenaikan spend: _
-- Batas harian total: _
+## Kriteria (diisi pemilik, 2026-12-18)
+- Harga jual: TKA SD Rp79.000, TKA SMP Rp99.000 (digital); Salep Glowing Rp139.000, HPP Rp30.000 (fisik, margin kotor Rp109.000).
+- CPP maks digital = 80% harga jual: **SD Rp63.200**, **SMP Rp79.200**.
+- CPP maks fisik: BELUM ditentukan pemilik. Titik impas sebelum ongkir/retur = Rp109.000. Usulan: Rp87.000 (80% margin), menunggu persetujuan.
+- Kenaikan spend: 20-30% per 3 hari, hanya untuk campaign yang CPP-nya di bawah batas.
+- Batas harian total: tidak ada, asalkan CPP tidak terlewati.
+- Campaign AFF (affiliate): dinilai terpisah, berbasis CPC dan volume klik, bukan CPP. Batas CPC belum ditentukan.
+- Asumsi: jenjang SD/SMP dibaca dari nama campaign ("SD" / "SMP").
 
 ## Langkah berikutnya
-Pemilik menjawab daftar di atas, lalu jalankan Tahap A.
+1. Pemilik menetapkan CPP maks fisik dan batas CPC affiliate.
+2. Jalankan Tahap A (audit baca-saja) dengan batas di atas.
 
 ## Catatan risiko
 8 akun iklan pemilik sudah DISABLED karena "unusual activity". Perubahan otomatis dibuat kecil dan tidak terlalu sering.
