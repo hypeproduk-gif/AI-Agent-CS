@@ -59,4 +59,16 @@ Dijalankan 2026-12-18: SKINCARE "SALGLOW SELLER V2 18DES" (6SELLER, 7SELLER, MOT
 8 akun iklan pemilik sudah DISABLED karena "unusual activity". Perubahan otomatis dibuat kecil dan tidak terlalu sering.
 
 ## Pembagian ruang kerja (pemilik, 2026-12-18)
-Ruang ini selesai di tugas **monitoring, #OFF, dan duplikat creative winning** (Optimizer, n8n). Tugas **campaign baru, angle baru, creative baru** dipindah ke ruang/agen terpisah ("Kreator"); lihat `businesses/AGENTS.md`. Status akhir ruang ini: optimizer live; "SALGLOW SELLER V2 18DES" jalan dengan creative lama; workflow image Gemini (`image-otomatis`) siap dipasang tapi butuh Gemini API key berbayar dan foto label baru. Ruang Kreator memulai dari bagian "Izin tetap" di atas.
+Ruang ini selesai di tugas **monitoring, #OFF, dan duplikat creative winning** (Optimizer, n8n). Tugas **campaign baru, angle baru, creative baru** dipindah ke ruang/agen terpisah ("Kreator"); lihat `businesses/AGENTS.md`. Status akhir ruang ini: optimizer live; "SALGLOW SELLER V2 18DES" = duplikat creative winning (6SELLER, 7SELLER, MOTION 2, MOTION 4), tugas Agen Komando/Optimizer, SELESAI; workflow image Gemini (`image-otomatis`) dipindah ke ruang Kreator (butuh Gemini API key berbayar dan foto label baru). Ruang Kreator memulai dari bagian "Izin tetap" di atas.
+
+## Dijalankan 2026-12-18 (Agen Kreator)
+**Performa PARENTING (cost_per_result = CPP, bukan field `cpp` Meta yang = cost per reach):** hanya 2 campaign aktif, keduanya TKA SD ANGLE PS (Copy 2: 3 hari Rp66.451 / 7 hari Rp118.916; Copy: 7 hari Rp90.201), di atas batas SD Rp63.200 (tugas Optimizer). Tidak ada campaign SMP aktif. Pemenang 14 hari: "5agus tka smp b parent" (CPP Rp58.880), "PS 8 IPA?" (SD). Pola PS pertanyaan dan PARENT POV mengalahkan MOTION.
+**Performa SKINCARE:** semua SALGLOW lama #OFF, CPP 7 hari Rp106-116 ribu (di atas Rp87.000). "SALGLOW SELLER V2 18DES" aktif, belum ada spend. AFF tidak disentuh.
+**Dipublish LIVE, masing-masing CBO Rp150.000/hari, OUTCOME_SALES, pixel Purchase, 1 ad 1 creative image 1080x1350:**
+- TKA SD PS SALAH DIMANA 18DES (120253497452790389), ad 120253497462210389, LP /lptka-sd
+- TKA SD PARENT POV CHAT 18DES (120253497454260389), ad 120253497462320389, LP /lptka-sd
+- TKA SMP PARENT POV KELAS9 18DES (120253497454490389), ad 120253497462360389, ortu remaja 25+, LP /lptka-smp
+- TKA SMP PS PAKET MANA 18DES (120253497454510389), ad 120253497462510389, ortu remaja 25+, LP /lptka-smp
+File gambar + generator: `creative/img-18des/`.
+**SKINCARE: belum ada campaign baru.** Alasan: seller-POV butuh foto/video produk label baru ("Desember 2028"); aset di sini tidak bisa diverifikasi, dan host Meta CDN diblokir proxy sandbox. Lanjut: user kirim foto label baru, atau izinkan host scontent-iad6-1.xx.fbcdn.net, lalu buat dari ide 1-7 di `SALGLOW-seller-pov-v2.md` (Rak stok, Cek kualitas, Kardus stok baru, Paket siap jemput).
+**Catatan:** (1) gambar smp_parent berisi "8 paket, dari mudah ke sulit" (urutan itu saya simpulkan, mohon dicek); (2) exclude provinsi seperti pemenang SMP PARENT lama belum dipasang; (3) `ads_create_upload_url` belum tersedia, upload lewat URL raw GitHub; (4) batas CPP untuk Optimizer: SD Rp63.200, SMP Rp79.200, SALGLOW Rp87.000.
