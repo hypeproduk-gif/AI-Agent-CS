@@ -57,3 +57,6 @@ Dijalankan 2026-12-18: SKINCARE "SALGLOW SELLER V2 18DES" (6SELLER, 7SELLER, MOT
 
 ## Catatan risiko
 8 akun iklan pemilik sudah DISABLED karena "unusual activity". Perubahan otomatis dibuat kecil dan tidak terlalu sering.
+
+## Pembagian ruang kerja (pemilik, 2026-12-18)
+Ruang ini selesai di tugas **monitoring, #OFF, dan duplikat creative winning** (Optimizer, n8n). Tugas **campaign baru, angle baru, creative baru** dipindah ke ruang/agen terpisah ("Kreator"); lihat `businesses/AGENTS.md`. Status akhir ruang ini: optimizer live; "SALGLOW SELLER V2 18DES" jalan dengan creative lama; workflow image Gemini (`image-otomatis`) siap dipasang tapi butuh Gemini API key berbayar dan foto label baru. Ruang Kreator memulai dari bagian "Izin tetap" di atas.

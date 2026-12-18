@@ -30,11 +30,16 @@ switch (cmd) {
   case '/ping':
     return [{ json: { chatId, action: 'balas', text: 'Komando aktif. ' + new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }) + ' WIB' } }];
   case '/laporan':
+    if (/^\d{1,2}$/.test(text.split(/\s+/)[1] || '')) { const n = parseInt(text.split(/\s+/)[1], 10); if (n >= 1 && n <= 90) return [{ json: { chatId, action: 'laporan', periods: [n], silent: false } }]; }
     return [{ json: { chatId, action: 'laporan', periods: [1], silent: false } }];
   case '/laporan3':
     return [{ json: { chatId, action: 'laporan', periods: [3], silent: false } }];
   case '/laporan7':
     return [{ json: { chatId, action: 'laporan', periods: [7], silent: false } }];
-  default:
-    return [{ json: { chatId, action: 'balas', text: 'Perintah:\n/ping - cek bot aktif\n/laporan - kemarin\n/laporan3 - 3 hari terakhir\n/laporan7 - 7 hari terakhir\n/id - chat ID' } }];
+  default: {
+    const m = /^\/laporan(\d{1,2})$/.exec(cmd) || (cmd === '/laporan' && /^\d{1,2}$/.test(text.split(/\s+/)[1] || '') ? [0, text.split(/\s+/)[1]] : null);
+    const n = m ? parseInt(m[1], 10) : 0;
+    if (n >= 1 && n <= 90) return [{ json: { chatId, action: 'laporan', periods: [n], silent: false } }];
+    return [{ json: { chatId, action: 'balas', text: 'Perintah:\n/ping - cek bot aktif\n/laporan - kemarin\n/laporan3 - 3 hari terakhir\n/laporan7 - 7 hari terakhir\n/laporan 14 atau /laporan14 - N hari terakhir (1-90)\n/id - chat ID' } }];
+  }
 }
