@@ -26,6 +26,7 @@
           const offT = /paus|dijeda|nonaktif|tidak aktif|not active|inactive|\boff\b/i.test(t);
           const onT = /^(active|aktif)$/i.test(t.trim());
           if (offT) label = 'OFF'; else if (onT) label = 'ON'; else if (ns === 1) label = 'ON'; else if (ns === 2) label = 'OFF';
+          else if (/peninjauan|review|proses|dihapus|hapus|deleted|pending|menunggu|ditolak|disapproved/i.test(t)) continue; // status sistem Meta, bukan keputusan agen
           else { label = 'STATUS LAIN'; detail = t + (isNaN(ns) ? '' : ' (kode ' + ns + ')'); }
           if (r.object_type === 'AD') label += ' (ad)';
         } else if (/budget/.test(et)) {
@@ -47,15 +48,18 @@
         (grup[label] = grup[label] || []).push(nama + (detail ? ' [' + detail + ']' : ''));
       }
       const ringkas = Object.keys(tipe).map((k) => k + ' ' + tipe[k]).join(', ') || 'tidak ada perubahan';
-      const isi = Object.keys(grup).map((k) => {
+      const urut = ['OFF', 'ON', 'NAIK BUDGET', 'TURUN BUDGET', 'NAIK BID', 'TURUN BID', 'UBAH BID', 'DUPLIKAT'];
+      const keys = Object.keys(grup).sort((x, y) => { const ix = urut.indexOf(x.replace(' (ad)', '')); const iy = urut.indexOf(y.replace(' (ad)', '')); return (ix < 0 ? 99 : ix) - (iy < 0 ? 99 : iy); });
+      const isi = keys.map((k) => {
         const uniq = grup[k].filter((x, i, arr) => arr.indexOf(x) === i);
-        return k + ' (' + uniq.length + '): ' + uniq.slice(0, 12).join('; ') + (uniq.length > 12 ? '; ...+' + (uniq.length - 12) : '');
+        if (/^BARU ad$/.test(k)) return '- ' + k + ': ' + uniq.length + ' (tidak dirinci)';
+        return '- ' + k + ' ' + uniq.length + ': ' + uniq.slice(0, 10).join(', ') + (uniq.length > 10 ? ', +' + (uniq.length - 10) + ' lagi' : '');
       });
-      parts.push(rq.acc.name + ' (' + rq.acc.segment + '): ' + ringkas + (isi.length ? '\n' + isi.join('\n') : ''));
+      parts.push(rq.acc.name + ' (' + rq.acc.segment + ')' + (isi.length ? '\n' + isi.join('\n') : '\n- tidak ada perubahan'));
     });
     const first = rqs[0];
     const tgl = (u) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date(u * 1000));
-    let text = 'KERJA AGEN ' + first.days + ' HARI ' + tgl(first.since) + ' s/d ' + tgl(first.until) + '\nTotal: ' + (Object.keys(total).map((k) => k + ' ' + total[k]).join(', ') || 'tidak ada perubahan') + '\n\n' + parts.join('\n\n');
+    let text = 'KERJA AGEN ' + first.days + ' HARI (' + tgl(first.since) + ' s/d ' + tgl(first.until) + ')\n\n' + parts.join('\n\n');
     if (text.length > 3900) text = text.slice(0, 3900) + '\n...(dipotong)';
     return [{ json: { chatId: first.chatId, text, silent: false } }];
   }
