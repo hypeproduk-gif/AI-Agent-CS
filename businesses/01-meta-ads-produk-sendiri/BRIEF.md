@@ -21,14 +21,14 @@ Naikkan purchase dengan CPP sesuai kriteria pemilik, dan naikkan spend tiap 3 ha
 ## Kriteria (diisi pemilik, 2026-12-18)
 - Harga jual: TKA SD Rp79.000, TKA SMP Rp99.000 (digital); Salep Glowing Rp139.000, HPP Rp30.000 (fisik, margin kotor Rp109.000).
 - CPP maks digital = 80% harga jual: **SD Rp63.200**, **SMP Rp79.200**.
-- CPP maks fisik: BELUM ditentukan pemilik. Titik impas sebelum ongkir/retur = Rp109.000. Usulan: Rp87.000 (80% margin), menunggu persetujuan.
+- CPP maks fisik: **Rp87.000** (disetujui pemilik; 80% margin, titik impas Rp109.000).
 - Kenaikan spend: 20-30% per 3 hari, hanya untuk campaign yang CPP-nya di bawah batas.
 - Batas harian total: tidak ada, asalkan CPP tidak terlewati.
 - Campaign AFF (affiliate): dinilai terpisah, berbasis CPC dan volume klik, bukan CPP. Batas CPC belum ditentukan.
 - Asumsi: jenjang SD/SMP dibaca dari nama campaign ("SD" / "SMP").
 
 ## Langkah berikutnya
-1. Pemilik menetapkan CPP maks fisik dan batas CPC affiliate.
+1. Pemilik menetapkan batas CPC affiliate (usulan Rp60).
 2. Jalankan Tahap A (audit baca-saja) dengan batas di atas.
 
 ## Catatan risiko
