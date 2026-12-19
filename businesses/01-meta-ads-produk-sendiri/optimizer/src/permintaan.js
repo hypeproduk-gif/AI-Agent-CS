@@ -13,6 +13,6 @@ for (const id of ACCOUNT_IDS) {
   out.push({ json: { kind: 'daftar', url: base + '/campaigns?fields=' + encodeURIComponent('id,name,status,effective_status,daily_budget,created_time') + '&limit=500' } });
   out.push({ json: { kind: 'i3', url: ins('last_3d') } });
   out.push({ json: { kind: 'i7', url: ins('last_7d') } });
-  out.push({ json: { kind: 'iad', url: base + '/insights?level=ad&fields=' + encodeURIComponent('ad_id,ad_name,adset_id,campaign_id,campaign_name,spend,actions') + '&date_preset=last_3d&limit=500' } });
+  out.push({ json: { kind: 'iad', url: base + '/insights?level=ad&fields=' + encodeURIComponent('ad_id,ad_name,adset_id,campaign_id,campaign_name,spend,actions') + '&date_preset=last_7d&limit=500' } });
 }
 return out;

@@ -21,7 +21,7 @@ Naikkan purchase dengan CPP sesuai kriteria pemilik, dan naikkan spend tiap 3 ha
 ## Kriteria (diisi pemilik, 2026-12-18)
 - Harga jual: TKA SD Rp79.000, TKA SMP Rp99.000 (digital); Salep Glowing Rp139.000, HPP Rp30.000 (fisik, margin kotor Rp109.000).
 - CPP maks digital = 80% harga jual: **SD Rp63.200**, **SMP Rp79.200**.
-- CPP maks fisik: **Rp87.000** (disetujui pemilik; 80% margin, titik impas Rp109.000).
+- CPP maks fisik (SALGLOW): **Rp83.400** = 60% x Rp139.000 (keputusan pemilik 19 Des, menggantikan Rp87.000).
 - Kenaikan spend: 20-30% per 3 hari, hanya untuk campaign yang CPP-nya di bawah batas.
 - Batas harian total: tidak ada, asalkan CPP tidak terlewati.
 - Campaign AFF (affiliate): TIDAK diubah otomatis (keputusan pemilik: dibiarkan tetap, ROAS sekitar 1 yaitu komisi kira-kira setara spend). Hanya dilaporkan (spend, klik, CPC). Ide lanjutan: catat komisi per campaign agar ROAS tiap campaign AFF terlihat.
@@ -43,7 +43,7 @@ Berlaku untuk SEMUA campaign non-AFF di PARENTING dan SKINCARE. SKINCARE: batas 
 Folder `optimizer/`: `optimizer.workflow.json` (build: `node optimizer/build.js`, tes: `node optimizer/test.js`).
 Jalan 23:30 WIB pada tanggal habis dibagi 3 (sebelum aturan jam 00), laporan ke Telegram sesudah dijalankan.
 Pasang: (1) buat token Meta baru dengan `ads_read` + `ads_management`, ganti Value credential "Meta Ads Komando"; (2) impor workflow, pilih credential Meta Ads Komando di node Ambil Data Meta, Jalankan, Atur Salinan, dan "telegram auto meta" di node Kirim; (3) Execute workflow sekali untuk uji (manual = tanpa batas tanggal), lalu Publish. Mode uji: ubah `DRY_RUN = true` di node Putusan.
-Aturan: spend 3 hari < 2x batas = ditahan; 0 purchase atau CPP 3 hari > 1,5x batas = pause + #OFF; CPP 3 dan 7 hari <= batas dan >= 2 purchase = budget +25%; pemenang >= 3 purchase disalin (PAUSED lalu diaktifkan Rp150.000/hari), maks 1 salinan per jalan, jeda 6 hari per jenjang; pause yang belum #OFF dan CPP 7 hari jelek diberi #OFF.
+**[DIGANTI 19 Des, acuan 7 hari saja]** Pada hari ke-3 dan kelipatannya: spend 7 hari < 2x batas = ditahan; 0 purchase atau CPP 7 hari > batas (digital 80% harga, SALGLOW 60% harga) = pause + #OFF; CPP 7 hari <= batas dan >= 2 purchase = budget +25%; creative (iklan) pemenang >= 3 purchase 7 hari, CPP <= batas, disalin ke campaign baru sendiri Rp150.000/hari (PARENTING dan SKINCARE sama), maks 1 per akun per jalan, jeda 14 hari per creative; laporan memberi REKOMENDASI CREATIVE BARU untuk campaign asal (pabrik creative: pisah pemenang, suntik creative baru). Teks lama: spend 3 hari < 2x batas = ditahan; 0 purchase atau CPP 3 hari > 1,5x batas = pause + #OFF; CPP 3 dan 7 hari <= batas dan >= 2 purchase = budget +25%; pemenang >= 3 purchase disalin (PAUSED lalu diaktifkan Rp150.000/hari), maks 1 salinan per jalan, jeda 6 hari per jenjang; pause yang belum #OFF dan CPP 7 hari jelek diberi #OFF.
 
 ## Izin tetap: buat campaign baru, angle baru, creative baru (pemilik, 2026-12-18)
 Selain laporan 23:30, analisis 3 hari dan 7 hari, off campaign, dan duplikat creative pemenang, tugas rutin juga membuat campaign baru dengan angle baru, ad copy baru, dan creative baru. Ini keharusan, tidak menunggu persetujuan pemilik. Pemilik hanya menerima laporan setelah dikerjakan.

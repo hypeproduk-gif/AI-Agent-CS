@@ -52,15 +52,15 @@ assert.ok(!out.some((o) => o.url.includes('/13?') || o.url.includes('/13/')), 'A
 const by = (a) => out.filter((o) => o.aksi === a);
 assert.strictEqual(by('scale').length, 2);
 assert.ok(by('scale')[0].url.includes('/1?daily_budget=250000'), by('scale')[0].url);
-assert.strictEqual(by('pause_off').length, 3);
+assert.strictEqual(by('pause_off').length, 4);
 assert.ok(out.some((o) => o.aksi === 'pause_off' && o.nama.includes('SALGLOW TUA') && o.info.includes('7 hari')), 'CPP 7 hari > 90rb -> OFF');
 assert.ok(by('pause_off')[0].url.includes('status=PAUSED') && decodeURIComponent(by('pause_off')[0].url).includes('TKA SD B #OFF'));
 assert.strictEqual(by('rename_off').length, 1);
 assert.ok(decodeURIComponent(by('rename_off')[0].url).includes('X SMP D #OFF'));
 assert.ok(!out.some((o) => o.url.includes('/5?') || o.url.includes('/6?')), 'AFF dan #OFF tidak disentuh');
-assert.ok(out[0].ctx.tahan.some((t) => t.includes('TKA SD C')));
 // SMP F: CPP 100k = 1,26x batas -> ditahan, bukan pause/scale
-assert.ok(out[0].ctx.tahan.some((t) => t.includes('TKA SMP F')));
+assert.ok(out.some((o) => o.aksi === 'pause_off' && o.nama.includes('TKA SMP F')), 'SMP F CPP 7 hari 133rb > batas -> OFF');
+assert.ok(out[0].ctx.saran.length === 2 && out[0].ctx.saran[0].includes('butuh creative baru'), 'rekomendasi creative baru');
 
 // Tanpa aksi -> noop
 const diam = run('putusan.js', [{ data: [camp('3', 'TKA SD C', 'ACTIVE', 1)] }, { data: [] }, { data: [] }, kosong, kosong, kosong, kosong, kosong]).map((i) => i.json);

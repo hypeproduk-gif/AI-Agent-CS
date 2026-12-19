@@ -42,6 +42,7 @@ if (ctx.galat && ctx.galat.length) teks += 'PERINGATAN gagal ambil data: ' + ctx
 else if (ctx.dry && ctx.rencana) teks += 'MODE UJI (tidak mengubah apa pun). Rencana:\n- ' + ctx.rencana.join('\n- ') + '\n';
 else if (!baris.length) teks += 'Tidak ada perubahan.\n';
 else teks += baris.join('\n') + '\n';
+if (ctx.saran && ctx.saran.length) teks += '\nREKOMENDASI CREATIVE BARU (suntik creative baru ke campaign lama):\n- ' + ctx.saran.join('\n- ') + '\n';
 if (ctx.tahan && ctx.tahan.length) teks += '\nDitahan:\n- ' + ctx.tahan.join('\n- ') + '\n';
 if (ctx.abaikan && ctx.abaikan.length) teks += '\nAktif tanpa label SD/SMP (tidak disentuh): ' + ctx.abaikan.join(', ') + '\n';
 if (teks.length > 3900) teks = teks.slice(0, 3900) + '\n...(dipotong)';
