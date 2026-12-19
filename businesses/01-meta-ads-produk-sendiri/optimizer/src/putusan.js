@@ -5,7 +5,7 @@ const OWNER_CHAT_ID = '198044928';
 // Akun -> aturan jenjang. CPP maks digital = 80% harga jual; fisik = Rp87.000 (disetujui pemilik).
 // Campaign AFF tidak pernah disentuh. Digital tanpa label SD/SMP memakai batas konservatif (SD).
 const ACCOUNTS = [
-  { name: 'PARENTING', limits: { SD: 63200, SMP: 79200, DIGITAL: 63200 }, tier: (n) => (/(^|[^a-z0-9])smp([^a-z0-9]|$)/i.test(n) ? 'SMP' : /(^|[^a-z0-9])sd([^a-z0-9]|$)/i.test(n) ? 'SD' : 'DIGITAL') },
+  { name: 'PARENTING', dupeAd: true, limits: { SD: 63200, SMP: 79200, DIGITAL: 63200 }, tier: (n) => (/(^|[^a-z0-9])smp([^a-z0-9]|$)/i.test(n) ? 'SMP' : /(^|[^a-z0-9])sd([^a-z0-9]|$)/i.test(n) ? 'SD' : 'DIGITAL') },
   { name: 'SKINCARE', limits: { FISIK: 87000 }, tier: () => 'FISIK', dupeAd: true }, // dupeAd: pemenang diduplikat per creative (1 iklan = 1 campaign baru), seperti akun PARENTING
 ];
 const isAff = (n) => /(^|[^a-z0-9])aff([^a-z0-9]|$)/i.test(n);
@@ -86,26 +86,26 @@ ACCOUNTS.forEach((acc, ai) => {
   }
   // Akun dupeAd: duplikat creative (iklan) pemenang ke campaign baru sendiri, walau campaign asalnya mahal atau sudah #OFF.
   if (acc.dupeAd && iadOk) {
-    const lim = acc.limits.FISIK;
     const campById = {}; (daftar.data || []).forEach((c) => { campById[c.id] = c; });
     const sudahV2 = (nama) => (daftar.data || []).some((c) => c.name.toLowerCase().startsWith((nama + ' V2 ').toLowerCase()) && Date.now() - new Date(c.created_time).getTime() < DUP_AD_COOLDOWN_DAYS * 86400000);
     const cand = [];
     for (const r of iad.data || []) {
       const c = campById[r.campaign_id];
       if (!c || isAff(c.name) || isAff(r.campaign_name || '')) continue;
+      const lim = acc.limits[acc.tier(c.name + ' ' + (r.ad_name || ''))];
       const sp = Number(r.spend) || 0; const pu = purchases(r);
       if (pu < DUP_MIN_PURCH || sp < MIN_SPEND_X * lim) continue;
       const cpp = sp / pu;
       if (cpp > lim) continue;
       if (sudahV2(r.ad_name)) continue;
-      cand.push({ r, c, cpp, pu, rasio: cpp / lim });
+      cand.push({ r, c, cpp, pu, lim, rasio: cpp / lim });
     }
     cand.sort((x, y) => x.rasio - y.rasio);
     const w = cand[0];
     if (w) {
       const nama = w.r.ad_name + ' V2 ' + tanggal;
       const ro = encodeURIComponent(JSON.stringify({ rename_suffix: ' V2 ' + tanggal }));
-      aksi.push({ json: { aksi: 'dupe_ad', nama: acc.name + ' / ' + w.r.ad_name + ' (dari ' + w.c.name + ')', info: '3 hari ' + w.pu + ' purchase, CPP ' + rp(w.cpp) + ', batas ' + rp(lim), method: 'POST', url: gv + w.c.id + '/copies?deep_copy=false&status_option=PAUSED&rename_options=' + ro, src: { adsetId: w.r.adset_id, adId: w.r.ad_id, namaBaru: nama, cbo: !!Number(w.c.daily_budget) }, ctx } });
+      aksi.push({ json: { aksi: 'dupe_ad', nama: acc.name + ' / ' + w.r.ad_name + ' (dari ' + w.c.name + ')', info: '3 hari ' + w.pu + ' purchase, CPP ' + rp(w.cpp) + ', batas ' + rp(w.lim), method: 'POST', url: gv + w.c.id + '/copies?deep_copy=false&status_option=PAUSED&rename_options=' + ro, src: { adsetId: w.r.adset_id, adId: w.r.ad_id, namaBaru: nama, cbo: !!Number(w.c.daily_budget) }, ctx } });
     }
   }
 });
