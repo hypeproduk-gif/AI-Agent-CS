@@ -1,0 +1,576 @@
+{
+  "name": "AI Agent CS - Auto Upload TikTok",
+  "nodes": [
+    {
+      "name": "Tiap Jam",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "aics-tt-1"
+    },
+    {
+      "name": "Tes Manual",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {},
+      "id": "aics-tt-2"
+    },
+    {
+      "name": "Ambil Antrean",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        240,
+        100
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GANTI",
+          "name": "Google Sheets"
+        }
+      },
+      "alwaysOutputData": false,
+      "parameters": {
+        "operation": "getAll",
+        "documentId": {
+          "__rl": true,
+          "value": "GANTI_ID_GOOGLE_SHEET",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "antrean",
+          "mode": "name"
+        },
+        "returnAll": false,
+        "limit": 1,
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "status",
+              "lookupValue": "ready"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "aics-tt-3"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "GANTI_ID_GOOGLE_SHEET",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "antrean",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('Ambil Antrean').first().json.row_number }}",
+            "status": "posting"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GANTI",
+          "name": "Google Sheets"
+        }
+      },
+      "name": "Tandai Posting",
+      "position": [
+        480,
+        100
+      ],
+      "id": "aics-tt-4"
+    },
+    {
+      "name": "Unduh Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        100
+      ],
+      "parameters": {
+        "url": "={{ $('Ambil Antrean').first().json.video_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "id": "aics-tt-5"
+    },
+    {
+      "name": "Hitung Ukuran",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        100
+      ],
+      "parameters": {
+        "jsCode": "const buf = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst size = buf.length;\nif (size > 64 * 1024 * 1024) throw new Error('Video > 64MB, kompres dulu');\nconst item = $input.first();\nitem.json.video_size = size;\nitem.binary.data.mimeType = 'video/mp4';\nreturn [item];"
+      },
+      "id": "aics-tt-6"
+    },
+    {
+      "name": "TikTok Init Upload",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        100
+      ],
+      "credentials": {
+        "oAuth2Api": {
+          "id": "GANTI",
+          "name": "TikTok OAuth2"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "https://open.tiktokapis.com/v2/post/publish/video/init/",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json; charset=UTF-8"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  post_info: {\n    title: $('Ambil Antrean').first().json.caption,\n    privacy_level: $('Ambil Antrean').first().json.privacy || 'SELF_ONLY',\n    disable_duet: false, disable_comment: false, disable_stitch: false\n  },\n  source_info: { source: 'FILE_UPLOAD', video_size: $json.video_size, chunk_size: $json.video_size, total_chunk_count: 1 }\n}) }}",
+        "options": {}
+      },
+      "id": "aics-tt-7"
+    },
+    {
+      "name": "Unggah File",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        100
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $json.data.upload_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Range",
+              "value": "=bytes 0-{{ $('Hitung Ukuran').first().json.video_size - 1 }}/{{ $('Hitung Ukuran').first().json.video_size }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {}
+      },
+      "id": "aics-tt-8"
+    },
+    {
+      "name": "Tunggu 30 dtk",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1680,
+        100
+      ],
+      "parameters": {
+        "amount": 30,
+        "unit": "seconds"
+      },
+      "id": "aics-tt-9"
+    },
+    {
+      "name": "Cek Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        100
+      ],
+      "credentials": {
+        "oAuth2Api": {
+          "id": "GANTI",
+          "name": "TikTok OAuth2"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "https://open.tiktokapis.com/v2/post/publish/status/fetch/",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ publish_id: $('TikTok Init Upload').first().json.data.publish_id }) }}",
+        "options": {}
+      },
+      "id": "aics-tt-10"
+    },
+    {
+      "name": "Status?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2160,
+        100
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "selesai",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "combinator": "or",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.data.status }}",
+                    "rightValue": "PUBLISH_COMPLETE",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "leftValue": "={{ $json.data.status }}",
+                    "rightValue": "SEND_TO_USER_INBOX",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true
+            },
+            {
+              "outputKey": "gagal",
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.data.status }}",
+                    "rightValue": "FAILED",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "proses"
+        }
+      },
+      "id": "aics-tt-11"
+    },
+    {
+      "name": "Batas Cek",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        320
+      ],
+      "parameters": {
+        "jsCode": "if ($runIndex >= 20) throw new Error('TikTok belum selesai setelah 10 menit');\nreturn $input.all();"
+      },
+      "id": "aics-tt-12"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "GANTI_ID_GOOGLE_SHEET",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "antrean",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('Ambil Antrean').first().json.row_number }}",
+            "status": "posted",
+            "posted_at": "={{ $now.toISO() }}",
+            "publish_id": "={{ $('TikTok Init Upload').first().json.data.publish_id }}",
+            "error": ""
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GANTI",
+          "name": "Google Sheets"
+        }
+      },
+      "name": "Tandai Sukses",
+      "position": [
+        2400,
+        0
+      ],
+      "id": "aics-tt-13"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "GANTI_ID_GOOGLE_SHEET",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "antrean",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ $('Ambil Antrean').first().json.row_number }}",
+            "status": "failed",
+            "error": "={{ $json.data.fail_reason || 'unknown' }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "GANTI",
+          "name": "Google Sheets"
+        }
+      },
+      "name": "Tandai Gagal",
+      "position": [
+        2400,
+        200
+      ],
+      "id": "aics-tt-14"
+    }
+  ],
+  "connections": {
+    "Tiap Jam": {
+      "main": [
+        [
+          {
+            "node": "Ambil Antrean",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tes Manual": {
+      "main": [
+        [
+          {
+            "node": "Ambil Antrean",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ambil Antrean": {
+      "main": [
+        [
+          {
+            "node": "Tandai Posting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tandai Posting": {
+      "main": [
+        [
+          {
+            "node": "Unduh Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unduh Video": {
+      "main": [
+        [
+          {
+            "node": "Hitung Ukuran",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hitung Ukuran": {
+      "main": [
+        [
+          {
+            "node": "TikTok Init Upload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TikTok Init Upload": {
+      "main": [
+        [
+          {
+            "node": "Unggah File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unggah File": {
+      "main": [
+        [
+          {
+            "node": "Tunggu 30 dtk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tunggu 30 dtk": {
+      "main": [
+        [
+          {
+            "node": "Cek Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cek Status": {
+      "main": [
+        [
+          {
+            "node": "Status?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status?": {
+      "main": [
+        [
+          {
+            "node": "Tandai Sukses",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tandai Gagal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Batas Cek",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Batas Cek": {
+      "main": [
+        [
+          {
+            "node": "Tunggu 30 dtk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

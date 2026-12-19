@@ -13,6 +13,7 @@ Bot CS WhatsApp (Wablas → n8n → Claude Haiku 4.5) untuk SalGlow, KarierKit, 
 - `n8n/rekap-harian.workflow.json` — rekap harian Telegram 23:55 WIB
 - `n8n/scalev-setup.workflow.json` — jalankan manual sekali untuk melihat ID store & varian Scalev
 - `n8n/src/order-config.js` — konfigurasi Scalev (store, varian, berat, fee COD)
+- `n8n/tiktok-upload.workflow.json` — auto upload video ke TikTok dari antrean Google Sheet (lihat bagian bawah)
 - `n8n/test/run.js` — tes logika + simulasi workflow penuh dengan HTTP tiruan
 
 ```bash
@@ -39,3 +40,14 @@ node n8n/test/run.js   # tes + build ulang workflow
 5. Nonaktifkan workflow lama, aktifkan v2 (path webhook sama).
 
 Jangan pernah commit API key. Simpan hanya di n8n Credentials.
+
+## Auto upload TikTok (`n8n/tiktok-upload.workflow.json`)
+
+Alur: tiap jam ambil 1 baris `status=ready` dari Google Sheet → unduh video → TikTok Content Posting API (`FILE_UPLOAD`) → cek status tiap 30 dtk → tandai `posted`/`failed`.
+
+1. Sheet bernama `antrean` dengan kolom: `video_url`, `caption`, `privacy`, `status`, `posted_at`, `publish_id`, `error`. Isi `status` = `ready` untuk video yang mau diposting. `privacy`: `PUBLIC_TO_EVERYONE` / `SELF_ONLY` (kosong = `SELF_ONLY`).
+2. Daftar app di developers.tiktok.com, aktifkan produk **Login Kit** + **Content Posting API**, scope `video.publish` (atau `video.upload`), redirect URI = URL callback OAuth n8n.
+3. n8n → Credentials → **OAuth2 API**: Auth URL `https://www.tiktok.com/v2/auth/authorize/`, Access Token URL `https://open.tiktokapis.com/v2/oauth/token/`, Client ID = client key, Scope `video.publish`, Authentication = Body. Connect akun TikTok.
+4. Import workflow, pilih credential Google Sheets & TikTok, ganti `GANTI_ID_GOOGLE_SHEET`, tes lewat **Tes Manual**.
+
+Catatan: app TikTok yang belum lolos audit hanya bisa posting `SELF_ONLY` (privat); ajukan audit agar bisa publik. Video maksimal 64 MB (1 chunk), MP4/H.264.
