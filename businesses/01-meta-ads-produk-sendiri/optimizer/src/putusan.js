@@ -6,7 +6,7 @@ const OWNER_CHAT_ID = '198044928';
 // Campaign AFF tidak pernah disentuh. Digital tanpa label SD/SMP memakai batas konservatif (SD).
 const ACCOUNTS = [
   { name: 'PARENTING', limits: { SD: 63200, SMP: 79200, DIGITAL: 63200 }, tier: (n) => (/(^|[^a-z0-9])smp([^a-z0-9]|$)/i.test(n) ? 'SMP' : /(^|[^a-z0-9])sd([^a-z0-9]|$)/i.test(n) ? 'SD' : 'DIGITAL') },
-  { name: 'SKINCARE', limits: { FISIK: 87000 }, tier: () => 'FISIK' },
+  { name: 'SKINCARE', limits: { FISIK: 87000 }, tier: () => 'FISIK', dupeAd: true }, // dupeAd: pemenang diduplikat per creative (1 iklan = 1 campaign baru), seperti akun PARENTING
 ];
 const isAff = (n) => /(^|[^a-z0-9])aff([^a-z0-9]|$)/i.test(n);
 const MIN_SPEND_X = 2;     // dinilai setelah spend 3 hari >= 2x batas CPP
@@ -15,6 +15,7 @@ const SCALE_STEP = 1.25;   // naik 25% (kisaran izin 20-30%)
 const DUP_BUDGET = 150000; // budget harian salinan pemenang
 const DUP_MIN_PURCH = 3;
 const DUP_COOLDOWN_DAYS = 6;
+const DUP_AD_COOLDOWN_DAYS = 14; // creative yang sudah punya campaign V2 baru tidak diduplikat lagi
 
 const all = $input.all().map((i) => i.json);
 const gv = 'https://graph.facebook.com/' + GRAPH_VERSION + '/';
@@ -33,11 +34,12 @@ const rp = (n) => 'Rp' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, 
 
 const aksi = [];
 ACCOUNTS.forEach((acc, ai) => {
-  const [daftar, i3, i7] = all.slice(ai * 3, ai * 3 + 3);
-  for (const [n, b] of [['daftar', daftar], ['insight 3 hari', i3], ['insight 7 hari', i7]]) {
+  const [daftar, i3, i7, iad] = all.slice(ai * 4, ai * 4 + 4);
+  for (const [n, b] of [['daftar', daftar], ['insight 3 hari', i3], ['insight 7 hari', i7], ['insight iklan', iad]]) {
     if (!b || b.error) ctx.galat.push(acc.name + ' ' + n + ': ' + ((b && b.error && b.error.message) || 'tidak ada respons'));
   }
   if (!daftar || !i3 || !i7 || daftar.error || i3.error || i7.error) return;
+  const iadOk = !!iad && !iad.error;
   const m3 = mapIns(i3), m7 = mapIns(i7);
   const kandidat = [];
   for (const c of daftar.data || []) {
@@ -69,7 +71,7 @@ ACCOUNTS.forEach((acc, ai) => {
       if (!b) { ctx.tahan.push(label + ' (lolos, tapi budget ada di ad set)'); continue; }
       const baru = Math.round((b * SCALE_STEP) / 1000) * 1000;
       aksi.push({ json: { aksi: 'scale', nama: label, info: 'CPP 3 hari ' + rp(cpp3) + ', 7 hari ' + rp(cpp7) + ', batas ' + rp(lim) + ', budget ' + rp(b) + ' jadi ' + rp(baru), method: 'POST', url: upd('daily_budget=' + baru), ctx } });
-      if (a3.p >= DUP_MIN_PURCH) kandidat.push({ c, t, rasio: cpp3 / lim });
+      if (a3.p >= DUP_MIN_PURCH && !acc.dupeAd) kandidat.push({ c, t, rasio: cpp3 / lim });
     } else {
       ctx.tahan.push(label + ' (CPP 3 hari ' + (cpp3 ? rp(cpp3) : '-') + ', batas ' + rp(lim) + ')');
     }
@@ -81,6 +83,30 @@ ACCOUNTS.forEach((acc, ai) => {
   if (best) {
     const ro = encodeURIComponent(JSON.stringify({ rename_suffix: ' V2 ' + tanggal }));
     aksi.push({ json: { aksi: 'dupe', nama: acc.name + ' / ' + best.c.name, info: 'CPP/batas ' + best.rasio.toFixed(2), method: 'POST', url: gv + best.c.id + '/copies?deep_copy=true&status_option=PAUSED&rename_options=' + ro, ctx } });
+  }
+  // Akun dupeAd: duplikat creative (iklan) pemenang ke campaign baru sendiri, walau campaign asalnya mahal atau sudah #OFF.
+  if (acc.dupeAd && iadOk) {
+    const lim = acc.limits.FISIK;
+    const campById = {}; (daftar.data || []).forEach((c) => { campById[c.id] = c; });
+    const sudahV2 = (nama) => (daftar.data || []).some((c) => c.name.toLowerCase().startsWith((nama + ' V2 ').toLowerCase()) && Date.now() - new Date(c.created_time).getTime() < DUP_AD_COOLDOWN_DAYS * 86400000);
+    const cand = [];
+    for (const r of iad.data || []) {
+      const c = campById[r.campaign_id];
+      if (!c || isAff(c.name) || isAff(r.campaign_name || '')) continue;
+      const sp = Number(r.spend) || 0; const pu = purchases(r);
+      if (pu < DUP_MIN_PURCH || sp < MIN_SPEND_X * lim) continue;
+      const cpp = sp / pu;
+      if (cpp > lim) continue;
+      if (sudahV2(r.ad_name)) continue;
+      cand.push({ r, c, cpp, pu, rasio: cpp / lim });
+    }
+    cand.sort((x, y) => x.rasio - y.rasio);
+    const w = cand[0];
+    if (w) {
+      const nama = w.r.ad_name + ' V2 ' + tanggal;
+      const ro = encodeURIComponent(JSON.stringify({ rename_suffix: ' V2 ' + tanggal }));
+      aksi.push({ json: { aksi: 'dupe_ad', nama: acc.name + ' / ' + w.r.ad_name + ' (dari ' + w.c.name + ')', info: '3 hari ' + w.pu + ' purchase, CPP ' + rp(w.cpp) + ', batas ' + rp(lim), method: 'POST', url: gv + w.c.id + '/copies?deep_copy=false&status_option=PAUSED&rename_options=' + ro, src: { adsetId: w.r.adset_id, adId: w.r.ad_id, namaBaru: nama, cbo: !!Number(w.c.daily_budget) }, ctx } });
+    }
   }
 });
 

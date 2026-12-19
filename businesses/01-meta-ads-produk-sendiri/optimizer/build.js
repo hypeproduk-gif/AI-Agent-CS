@@ -6,6 +6,8 @@ const code = (id, name, file, pos) => ({ parameters: { mode: 'runOnceForAllItems
 const http = (id, name, method, pos) => ({ parameters: { method, url: '={{ $json.url }}', authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth', options: { response: { response: { neverError: true } } } }, type: 'n8n-nodes-base.httpRequest', typeVersion: 4.2, position: pos, id, name, onError: 'continueRegularOutput' });
 const jalan = http('opt-jalankan', 'Jalankan', '={{ $json.method }}', [1040, 0]);
 const atur = http('opt-atur', 'Atur Salinan', '={{ $json.method }}', [1560, 0]);
+const atur2 = http('opt-atur2', 'Atur Iklan', '={{ $json.method }}', [2080, 0]);
+const atur3 = http('opt-atur3', 'Atur Akhir', '={{ $json.method }}', [2600, 0]);
 const wf = {
   name: 'Optimizer Meta - PARENTING',
   nodes: [
@@ -16,8 +18,12 @@ const wf = {
     jalan,
     code('opt-lanjutan', 'Aksi Lanjutan', 'lanjutan.js', [1300, 0]),
     atur,
-    code('opt-laporan', 'Laporan', 'laporan.js', [1820, 0]),
-    { parameters: { chatId: '={{ $json.chatId }}', text: '={{ $json.text }}', additionalFields: { appendAttribution: false } }, type: 'n8n-nodes-base.telegram', typeVersion: 1.2, position: [2080, 0], id: 'opt-kirim', name: 'Kirim' },
+    code('opt-lanj2', 'Lanjutan Iklan', 'lanjutan2.js', [1820, 0]),
+    atur2,
+    code('opt-lanj3', 'Aktifkan Iklan', 'lanjutan3.js', [2340, 0]),
+    atur3,
+    code('opt-laporan', 'Laporan', 'laporan.js', [2860, 0]),
+    { parameters: { chatId: '={{ $json.chatId }}', text: '={{ $json.text }}', additionalFields: { appendAttribution: false } }, type: 'n8n-nodes-base.telegram', typeVersion: 1.2, position: [3120, 0], id: 'opt-kirim', name: 'Kirim' },
   ],
   pinData: {},
   connections: {
@@ -27,7 +33,11 @@ const wf = {
     Putusan: { main: [[{ node: 'Jalankan', type: 'main', index: 0 }]] },
     Jalankan: { main: [[{ node: 'Aksi Lanjutan', type: 'main', index: 0 }]] },
     'Aksi Lanjutan': { main: [[{ node: 'Atur Salinan', type: 'main', index: 0 }]] },
-    'Atur Salinan': { main: [[{ node: 'Laporan', type: 'main', index: 0 }]] },
+    'Atur Salinan': { main: [[{ node: 'Lanjutan Iklan', type: 'main', index: 0 }]] },
+    'Lanjutan Iklan': { main: [[{ node: 'Atur Iklan', type: 'main', index: 0 }]] },
+    'Atur Iklan': { main: [[{ node: 'Aktifkan Iklan', type: 'main', index: 0 }]] },
+    'Aktifkan Iklan': { main: [[{ node: 'Atur Akhir', type: 'main', index: 0 }]] },
+    'Atur Akhir': { main: [[{ node: 'Laporan', type: 'main', index: 0 }]] },
     Laporan: { main: [[{ node: 'Kirim', type: 'main', index: 0 }]] },
   },
   active: false,

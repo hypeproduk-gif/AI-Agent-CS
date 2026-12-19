@@ -10,9 +10,9 @@ const run = (file, input, named = {}, mode = 'test') =>
     { mode });
 
 // Permintaan: manual = 3 permintaan; produksi = tergantung tanggal (dibagi 3)
-assert.strictEqual(run('permintaan.js', [{}], {}, 'test').length, 6);
+assert.strictEqual(run('permintaan.js', [{}], {}, 'test').length, 8);
 const prodLen = run('permintaan.js', [{}], {}, 'production').length;
-assert.ok(prodLen === 0 || prodLen === 6);
+assert.ok(prodLen === 0 || prodLen === 8);
 
 const old = new Date(Date.now() - 30 * 86400000).toISOString();
 const camp = (id, name, st, b) => ({ id, name, status: st, effective_status: st, daily_budget: b ? String(b) : undefined, created_time: old });
@@ -31,10 +31,19 @@ const i7 = { data: [ins('1', 300000, 5), ins('2', 500000, 1), ins('4', 90000, 0)
 const dS = { data: [camp('11', 'SALGLOW MOTION', 'ACTIVE', 600000), camp('12', 'SALGLOW BROAD', 'ACTIVE', 400000), camp('13', 'AFF TELOR', 'ACTIVE', 100000)] };
 const s3 = { data: [ins('11', 400000, 2), ins('12', 300000, 5), ins('13', 400000, 0)] };
 const s7 = { data: [ins('11', 900000, 4), ins('12', 700000, 10), ins('13', 900000, 0)] };
-const out = run('putusan.js', [daftar, i3, i7, dS, s3, s7]).map((i) => i.json);
+const iadS = { data: [
+  { ad_id: '501', ad_name: 'MOTION 2', adset_id: '601', campaign_id: '11', campaign_name: 'SALGLOW MOTION', spend: '300000', actions: [{ action_type: 'omni_purchase', value: '4' }] },
+  { ad_id: '502', ad_name: 'MOTION 3', adset_id: '602', campaign_id: '11', campaign_name: 'SALGLOW MOTION', spend: '200000', actions: [{ action_type: 'omni_purchase', value: '1' }] },
+  { ad_id: '503', ad_name: 'AFF X', adset_id: '603', campaign_id: '13', campaign_name: 'AFF TELOR', spend: '900000', actions: [{ action_type: 'omni_purchase', value: '9' }] },
+] };
+const kosong = { data: [] };
+const out = run('putusan.js', [daftar, i3, i7, kosong, dS, s3, s7, iadS]).map((i) => i.json);
 assert.ok(out.some((o) => o.aksi === 'pause_off' && o.nama === 'SKINCARE / SALGLOW MOTION' && o.url.includes('/11?')));
 assert.ok(out.some((o) => o.aksi === 'scale' && o.url.includes('/12?daily_budget=500000')));
-assert.ok(out.some((o) => o.aksi === 'dupe' && o.url.includes('/12/copies')));
+assert.ok(!out.some((o) => o.aksi === 'dupe' && o.url.includes('/12/copies')), 'SKINCARE tidak lagi menyalin seluruh campaign');
+const da = out.find((o) => o.aksi === 'dupe_ad');
+assert.ok(da && da.src.adId === '501' && da.url.includes('/11/copies?deep_copy=false') && da.src.namaBaru.startsWith('MOTION 2 V2 '), JSON.stringify(da));
+assert.strictEqual(out.filter((o) => o.aksi === 'dupe_ad').length, 1);
 assert.ok(!out.some((o) => o.url.includes('/13?') || o.url.includes('/13/')), 'AFF tidak disentuh');
 const by = (a) => out.filter((o) => o.aksi === a);
 assert.strictEqual(by('scale').length, 2);
@@ -43,7 +52,7 @@ assert.strictEqual(by('pause_off').length, 2);
 assert.ok(by('pause_off')[0].url.includes('status=PAUSED') && decodeURIComponent(by('pause_off')[0].url).includes('TKA SD B #OFF'));
 assert.strictEqual(by('rename_off').length, 1);
 assert.ok(decodeURIComponent(by('rename_off')[0].url).includes('X SMP D #OFF'));
-assert.strictEqual(by('dupe').length, 2);
+assert.strictEqual(by('dupe').length, 1);
 assert.ok(by('dupe')[0].url.includes('/1/copies') && by('dupe')[0].url.includes('status_option=PAUSED'));
 assert.ok(!out.some((o) => o.url.includes('/5?') || o.url.includes('/6?')), 'AFF dan #OFF tidak disentuh');
 assert.ok(out[0].ctx.tahan.some((t) => t.includes('TKA SD C')));
@@ -51,26 +60,40 @@ assert.ok(out[0].ctx.tahan.some((t) => t.includes('TKA SD C')));
 assert.ok(out[0].ctx.tahan.some((t) => t.includes('TKA SMP F')));
 
 // Tanpa aksi -> noop
-const diam = run('putusan.js', [{ data: [camp('3', 'TKA SD C', 'ACTIVE', 1)] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }]).map((i) => i.json);
+const diam = run('putusan.js', [{ data: [camp('3', 'TKA SD C', 'ACTIVE', 1)] }, { data: [] }, { data: [] }, kosong, kosong, kosong, kosong, kosong]).map((i) => i.json);
 assert.strictEqual(diam.length, 1); assert.strictEqual(diam[0].aksi, 'noop');
 // Data Meta galat -> noop + peringatan
-const gal = run('putusan.js', [{ error: { message: 'Token invalid' } }, { data: [] }, { data: [] }, { data: [] }, { data: [] }, { data: [] }]).map((i) => i.json);
+const gal = run('putusan.js', [{ error: { message: 'Token invalid' } }, kosong, kosong, kosong, kosong, kosong, kosong, kosong]).map((i) => i.json);
 assert.ok(gal[0].ctx.galat[0].includes('Token invalid'));
 
-// Aksi lanjutan: salinan -> aktifkan dengan budget 150000
-const hasil = out.map((o) => (o.aksi === 'dupe' ? { copied_campaign_id: '999' } : { success: true }));
+// Aksi lanjutan: salinan -> aktifkan dengan budget 150000 (PARENTING), campaign kosong -> salin ad set (SKINCARE)
+const hasil = out.map((o) => (o.aksi === 'dupe' ? { copied_campaign_id: '999' } : o.aksi === 'dupe_ad' ? { copied_campaign_id: '777' } : { success: true }));
 const lan = run('lanjutan.js', hasil, { Putusan: out }).map((i) => i.json);
-assert.strictEqual(lan.length, 2);
-assert.ok(lan[0].url.includes('/999?daily_budget=150000&status=ACTIVE'), lan[0].url);
+const aktif = lan.find((l) => l.aksi === 'aktifkan_salinan');
+assert.ok(aktif.url.includes('/999?daily_budget=150000&status=ACTIVE'), aktif.url);
+const sa = lan.find((l) => l.aksi === 'salin_adset');
+assert.ok(sa.url.includes('/601/copies?campaign_id=777&deep_copy=false&status_option=PAUSED'), sa.url);
+// Tahap iklan
+const resA = lan.map((l) => (l.aksi === 'salin_adset' ? { copied_adset_id: '888' } : { success: true }));
+const lan2 = run('lanjutan2.js', resA, { Putusan: out, 'Aksi Lanjutan': lan }).map((i) => i.json);
+assert.strictEqual(lan2.length, 1);
+assert.ok(lan2[0].url.includes('/501/copies?adset_id=888&status_option=PAUSED'), lan2[0].url);
+// Tahap aktivasi
+const lan3 = run('lanjutan3.js', [{ copied_ad_id: '555' }], { Putusan: out, 'Lanjutan Iklan': lan2 }).map((i) => i.json);
+assert.strictEqual(lan3.length, 3);
+assert.ok(lan3[0].url.includes('/555?status=ACTIVE') && lan3[1].url.includes('/888?status=ACTIVE'));
+assert.ok(lan3[2].url.includes('/777?status=ACTIVE&name=MOTION%202%20V2%20') && lan3[2].url.includes('daily_budget=150000'), lan3[2].url);
 
 // Laporan
-const act = lan.map(() => ({ success: true }));
-const rep = run('laporan.js', act, { Putusan: out, Jalankan: hasil, 'Aksi Lanjutan': lan })[0].json;
+const okAll = (a) => a.map(() => ({ success: true }));
+const named = { Putusan: out, Jalankan: hasil, 'Aksi Lanjutan': lan, 'Atur Salinan': resA, 'Lanjutan Iklan': lan2, 'Atur Iklan': [{ copied_ad_id: '555' }], 'Aktifkan Iklan': lan3 };
+const rep = run('laporan.js', okAll(lan3), named)[0].json;
 assert.strictEqual(rep.chatId, '198044928');
 assert.ok(rep.text.includes('OK PAUSE + #OFF: PARENTING / TKA SD B') && rep.text.includes('OK NAIK BUDGET: PARENTING / TKA SMP A') && rep.text.includes('salinan AKTIF'), rep.text);
+assert.ok(rep.text.includes('OK DUPLIKAT CREATIVE: SKINCARE / MOTION 2') && rep.text.includes('campaign baru "MOTION 2 V2 ') && rep.text.includes('AKTIF, 1 creative'), rep.text);
 // Laporan dengan kegagalan token
 const gagal = out.map(() => ({ error: { message: '(#200) Requires ads_management permission' } }));
-const rep2 = run('laporan.js', gagal.map(() => ({ success: true })), { Putusan: out, Jalankan: gagal, 'Aksi Lanjutan': [{ aksi: 'noop' }] })[0].json;
+const rep2 = run('laporan.js', [{ success: true }], { Putusan: out, Jalankan: gagal, 'Aksi Lanjutan': [{ aksi: 'noop' }], 'Atur Salinan': [{ success: true }], 'Lanjutan Iklan': [{ aksi: 'noop' }], 'Atur Iklan': [{ success: true }], 'Aktifkan Iklan': [{ aksi: 'noop' }] })[0].json;
 assert.ok(rep2.text.includes('GAGAL PAUSE + #OFF') && rep2.text.includes('ads_management'), rep2.text);
 console.log(rep.text);
 console.log('\nSemua tes lolos.');

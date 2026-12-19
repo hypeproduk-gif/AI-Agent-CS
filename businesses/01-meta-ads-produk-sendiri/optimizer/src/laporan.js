@@ -2,7 +2,11 @@
 const put = $('Putusan').all().map((i) => i.json);
 const run = $('Jalankan').all().map((i) => i.json);
 const lanj = $('Aksi Lanjutan').all().map((i) => i.json);
-const act = $input.all().map((i) => i.json);
+const act = $('Atur Salinan').all().map((i) => i.json);
+const lanj2 = $('Lanjutan Iklan').all().map((i) => i.json);
+const act2 = $('Atur Iklan').all().map((i) => i.json);
+const lanj3 = $('Aktifkan Iklan').all().map((i) => i.json);
+const act3 = $input.all().map((i) => i.json);
 const ctx = (put[0] && put[0].ctx) || { chatId: '198044928', tanggal: '', tahan: [], abaikan: [], galat: [] };
 const rp = (n) => 'Rp' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const galat = (b) => (b && b.error && (b.error.message || 'error')) || null;
@@ -11,7 +15,7 @@ const baris = [];
 put.forEach((p, i) => {
   if (p.aksi === 'noop') return;
   const e = galat(run[i]);
-  const tag = { pause_off: 'PAUSE + #OFF', rename_off: 'BERI #OFF', scale: 'NAIK BUDGET', dupe: 'DUPLIKAT' }[p.aksi] || p.aksi;
+  const tag = { pause_off: 'PAUSE + #OFF', rename_off: 'BERI #OFF', scale: 'NAIK BUDGET', dupe: 'DUPLIKAT', dupe_ad: 'DUPLIKAT CREATIVE' }[p.aksi] || p.aksi;
   let s = (e ? 'GAGAL ' : 'OK ') + tag + ': ' + p.nama + ' (' + p.info + ')';
   if (e) s += ' -> ' + e;
   if (!e && p.aksi === 'dupe') {
@@ -19,6 +23,16 @@ put.forEach((p, i) => {
     const k = a ? act[lanj.indexOf(a)] : null;
     const e2 = k && galat(k);
     s += !a ? ' -> salinan dibuat PAUSED, ID tidak terbaca (cek Ads Manager)' : e2 ? ' -> salinan dibuat PAUSED, gagal diaktifkan: ' + e2 : ' -> salinan AKTIF, budget Rp150.000/hari';
+  }
+  if (!e && p.aksi === 'dupe_ad') {
+    const a1 = lanj.findIndex((l) => l.idx === i && l.aksi === 'salin_adset');
+    const eA = a1 < 0 ? 'campaign baru dibuat PAUSED, ID tidak terbaca' : galat(act[a1]);
+    const a2 = lanj2.findIndex((l) => l.idx === i && l.aksi === 'salin_iklan');
+    const eB = eA ? null : a2 < 0 ? 'salin ad set gagal/ID tidak terbaca' : galat(act2[a2]);
+    const fin = lanj3.map((l, k) => ({ l, k })).filter((x) => x.l.idx === i);
+    const eC = eA || eB ? null : fin.length ? (fin.map((x) => galat(act3[x.k])).filter(Boolean)[0] || null) : 'iklan belum diaktifkan (ID iklan tidak terbaca)';
+    const er = eA || eB || eC;
+    s += er ? ' -> setengah jadi, sisa PAUSED di Ads Manager: ' + er : ' -> campaign baru "' + p.src.namaBaru + '" AKTIF, 1 creative, Rp150.000/hari';
   }
   baris.push(s);
 });

@@ -7,6 +7,12 @@ const res = $input.all();
 const out = [];
 res.forEach((r, i) => {
   const p = put[i] && put[i].json;
+  if (p && p.aksi === 'dupe_ad') {
+    const b2 = r.json || {};
+    const nc = b2.copied_campaign_id || (b2.ad_object_ids && b2.ad_object_ids[0] && b2.ad_object_ids[0].copied_id) || null;
+    if (nc && !b2.error) out.push({ json: { aksi: 'salin_adset', idx: i, newC: nc, method: 'POST', url: gv + p.src.adsetId + '/copies?campaign_id=' + nc + '&deep_copy=false&status_option=PAUSED' } });
+    return;
+  }
   if (!p || p.aksi !== 'dupe') return;
   const b = r.json || {};
   const newId = b.copied_campaign_id || (b.ad_object_ids && b.ad_object_ids[0] && b.ad_object_ids[0].copied_id) || null;
