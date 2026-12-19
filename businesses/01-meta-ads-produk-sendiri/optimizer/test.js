@@ -28,9 +28,9 @@ const daftar = { data: [
 ] };
 const i3 = { data: [ins('1', 200000, 4), ins('2', 300000, 0), ins('3', 50000, 1), ins('7', 200000, 2)] };
 const i7 = { data: [ins('1', 300000, 5), ins('2', 500000, 1), ins('4', 90000, 0), ins('7', 400000, 3)] };
-const dS = { data: [camp('11', 'SALGLOW MOTION', 'ACTIVE', 600000), camp('12', 'SALGLOW BROAD', 'ACTIVE', 400000), camp('13', 'AFF TELOR', 'ACTIVE', 100000)] };
-const s3 = { data: [ins('11', 400000, 2), ins('12', 300000, 5), ins('13', 400000, 0)] };
-const s7 = { data: [ins('11', 900000, 4), ins('12', 700000, 10), ins('13', 900000, 0)] };
+const dS = { data: [camp('11', 'SALGLOW MOTION', 'ACTIVE', 600000), camp('12', 'SALGLOW BROAD', 'ACTIVE', 400000), camp('13', 'AFF TELOR', 'ACTIVE', 100000), camp('14', 'SALGLOW TUA', 'ACTIVE', 200000)] };
+const s3 = { data: [ins('11', 400000, 2), ins('12', 300000, 5), ins('13', 400000, 0), ins('14', 50000, 1)] };
+const s7 = { data: [ins('11', 900000, 4), ins('12', 700000, 10), ins('13', 900000, 0), ins('14', 900000, 6)] };
 const iadS = { data: [
   { ad_id: '501', ad_name: 'MOTION 2', adset_id: '601', campaign_id: '11', campaign_name: 'SALGLOW MOTION', spend: '300000', actions: [{ action_type: 'omni_purchase', value: '4' }] },
   { ad_id: '502', ad_name: 'MOTION 3', adset_id: '602', campaign_id: '11', campaign_name: 'SALGLOW MOTION', spend: '200000', actions: [{ action_type: 'omni_purchase', value: '1' }] },
@@ -52,7 +52,8 @@ assert.ok(!out.some((o) => o.url.includes('/13?') || o.url.includes('/13/')), 'A
 const by = (a) => out.filter((o) => o.aksi === a);
 assert.strictEqual(by('scale').length, 2);
 assert.ok(by('scale')[0].url.includes('/1?daily_budget=250000'), by('scale')[0].url);
-assert.strictEqual(by('pause_off').length, 2);
+assert.strictEqual(by('pause_off').length, 3);
+assert.ok(out.some((o) => o.aksi === 'pause_off' && o.nama.includes('SALGLOW TUA') && o.info.includes('7 hari')), 'CPP 7 hari > 90rb -> OFF');
 assert.ok(by('pause_off')[0].url.includes('status=PAUSED') && decodeURIComponent(by('pause_off')[0].url).includes('TKA SD B #OFF'));
 assert.strictEqual(by('rename_off').length, 1);
 assert.ok(decodeURIComponent(by('rename_off')[0].url).includes('X SMP D #OFF'));

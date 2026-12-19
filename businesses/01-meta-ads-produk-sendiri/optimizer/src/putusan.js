@@ -6,7 +6,7 @@ const OWNER_CHAT_ID = '198044928';
 // Campaign AFF tidak pernah disentuh. Digital tanpa label SD/SMP memakai batas konservatif (SD).
 const ACCOUNTS = [
   { name: 'PARENTING', dupeAd: true, limits: { SD: 63200, SMP: 79200, DIGITAL: 63200 }, tier: (n) => (/(^|[^a-z0-9])smp([^a-z0-9]|$)/i.test(n) ? 'SMP' : /(^|[^a-z0-9])sd([^a-z0-9]|$)/i.test(n) ? 'SD' : 'DIGITAL') },
-  { name: 'SKINCARE', limits: { FISIK: 87000 }, tier: () => 'FISIK', dupeAd: true }, // dupeAd: pemenang diduplikat per creative (1 iklan = 1 campaign baru), seperti akun PARENTING
+  { name: 'SKINCARE', limits: { FISIK: 87000 }, off7: 90000, tier: () => 'FISIK', dupeAd: true }, // dupeAd: pemenang diduplikat per creative (1 iklan = 1 campaign baru), seperti akun PARENTING
 ];
 const isAff = (n) => /(^|[^a-z0-9])aff([^a-z0-9]|$)/i.test(n);
 const MIN_SPEND_X = 2;     // dinilai setelah spend 3 hari >= 2x batas CPP
@@ -63,6 +63,11 @@ ACCOUNTS.forEach((acc, ai) => {
       continue;
     }
     if (off) continue;
+    // Aturan 7 hari (SKINCARE): CPP 7 hari di atas off7 -> langsung OFF, walau spend 3 hari belum cukup.
+    if (acc.off7 && a7.p > 0 && a7.spend >= MIN_SPEND_X * lim && cpp7 > acc.off7) {
+      aksi.push({ json: { aksi: 'pause_off', nama: label, info: '7 hari ' + rp(a7.spend) + ', ' + a7.p + ' purchase, CPP ' + rp(cpp7) + ', batas 7 hari ' + rp(acc.off7), method: 'POST', url: upd('status=PAUSED&name=' + encodeURIComponent(c.name + ' #OFF')), ctx } });
+      continue;
+    }
     if (a3.spend < MIN_SPEND_X * lim) { if (a3.spend > 0) ctx.tahan.push(label + ' (spend 3 hari ' + rp(a3.spend) + ', belum cukup data)'); continue; }
     if (a3.p === 0 || cpp3 > lim * PAUSE_X) {
       aksi.push({ json: { aksi: 'pause_off', nama: label, info: '3 hari ' + rp(a3.spend) + ', ' + a3.p + ' purchase' + (cpp3 ? ', CPP ' + rp(cpp3) : '') + ', batas ' + rp(lim), method: 'POST', url: upd('status=PAUSED&name=' + encodeURIComponent(c.name + ' #OFF')), ctx } });
