@@ -60,3 +60,11 @@ Dijalankan 2026-12-18: SKINCARE "SALGLOW SELLER V2 18DES" (6SELLER, 7SELLER, MOT
 
 ## Pembagian ruang kerja (pemilik, 2026-12-18)
 Ruang ini selesai di tugas **monitoring, #OFF, dan duplikat creative winning** (Optimizer, n8n). Tugas **campaign baru, angle baru, creative baru** dipindah ke ruang/agen terpisah ("Kreator"); lihat `businesses/AGENTS.md`. Status akhir ruang ini: optimizer live; "SALGLOW SELLER V2 18DES" = duplikat creative winning (6SELLER, 7SELLER, MOTION 2, MOTION 4), tugas Agen Komando/Optimizer, SELESAI; workflow image Gemini (`image-otomatis`) dipindah ke ruang Kreator (butuh Gemini API key berbayar dan foto label baru). Ruang Kreator memulai dari bagian "Izin tetap" di atas.
+
+
+## Aturan Optimizer terbaru (19 Des, menggantikan semua aturan optimizer di atas)
+- Acuan 7 hari, jalan di hari ke-3 dan kelipatannya. OFF + #OFF bila CPP 7d > 60% harga (fisik Rp83.400) atau > 80% harga (digital SD Rp63.200, SMP Rp79.200).
+- Creative winning (min 3 purchase, CPP di bawah batas) dipisah ke campaign baru Rp150.000; iklan winning di campaign lama di-OFF-kan dan laporan memberi rekomendasi 3 creative baru.
+- Campaign hasil pisah (nama berisi V2) yang stabil (umur >= 7 hari, >= 3 purchase, CPP 7d dan 3d di bawah batas) diganti ke cost cap = rata-rata CPP 7d x 1,15.
+- Naik budget 20% bila CPP 7d di bawah batas dan purchase >= 3 (fisik dan digital).
+- AFF: naik budget 20% bila spend harian 3 hari > 75% budget dan CPC link < Rp50; tidak pernah di-off bot. Laporan memuat ranking AFF winning dan pola kata kunci produk.

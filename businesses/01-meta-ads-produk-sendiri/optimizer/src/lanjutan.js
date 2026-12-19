@@ -13,6 +13,10 @@ res.forEach((r, i) => {
     if (nc && !b2.error) out.push({ json: { aksi: 'salin_adset', idx: i, newC: nc, method: 'POST', url: gv + p.src.adsetId + '/copies?campaign_id=' + nc + '&deep_copy=false&status_option=PAUSED' } });
     return;
   }
+  if (p && p.aksi === 'cost_cap') {
+    if (!(r.json && r.json.error) && p.cap) p.cap.adsets.forEach((id) => out.push({ json: { aksi: 'cap_adset', idx: i, method: 'POST', url: gv + id + '?bid_amount=' + p.cap.bid } }));
+    return;
+  }
   if (!p || p.aksi !== 'dupe') return;
   const b = r.json || {};
   const newId = b.copied_campaign_id || (b.ad_object_ids && b.ad_object_ids[0] && b.ad_object_ids[0].copied_id) || null;

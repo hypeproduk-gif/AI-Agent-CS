@@ -8,6 +8,7 @@ const jalan = http('opt-jalankan', 'Jalankan', '={{ $json.method }}', [1040, 0])
 const atur = http('opt-atur', 'Atur Salinan', '={{ $json.method }}', [1560, 0]);
 const atur2 = http('opt-atur2', 'Atur Iklan', '={{ $json.method }}', [2080, 0]);
 const atur3 = http('opt-atur3', 'Atur Akhir', '={{ $json.method }}', [2600, 0]);
+const atur4 = http('opt-atur4', 'Atur Penutup', '={{ $json.method }}', [3120, 0]);
 const wf = {
   name: 'Optimizer Meta - PARENTING',
   nodes: [
@@ -22,8 +23,10 @@ const wf = {
     atur2,
     code('opt-lanj3', 'Aktifkan Iklan', 'lanjutan3.js', [2340, 0]),
     atur3,
-    code('opt-laporan', 'Laporan', 'laporan.js', [2860, 0]),
-    { parameters: { chatId: '={{ $json.chatId }}', text: '={{ $json.text }}', additionalFields: { appendAttribution: false } }, type: 'n8n-nodes-base.telegram', typeVersion: 1.2, position: [3120, 0], id: 'opt-kirim', name: 'Kirim' },
+    code('opt-lanj4', 'Jeda Iklan Lama', 'lanjutan4.js', [2860, 0]),
+    atur4,
+    code('opt-laporan', 'Laporan', 'laporan.js', [3380, 0]),
+    { parameters: { chatId: '={{ $json.chatId }}', text: '={{ $json.text }}', additionalFields: { appendAttribution: false } }, type: 'n8n-nodes-base.telegram', typeVersion: 1.2, position: [3640, 0], id: 'opt-kirim', name: 'Kirim' },
   ],
   pinData: {},
   connections: {
@@ -37,7 +40,9 @@ const wf = {
     'Lanjutan Iklan': { main: [[{ node: 'Atur Iklan', type: 'main', index: 0 }]] },
     'Atur Iklan': { main: [[{ node: 'Aktifkan Iklan', type: 'main', index: 0 }]] },
     'Aktifkan Iklan': { main: [[{ node: 'Atur Akhir', type: 'main', index: 0 }]] },
-    'Atur Akhir': { main: [[{ node: 'Laporan', type: 'main', index: 0 }]] },
+    'Atur Akhir': { main: [[{ node: 'Jeda Iklan Lama', type: 'main', index: 0 }]] },
+    'Jeda Iklan Lama': { main: [[{ node: 'Atur Penutup', type: 'main', index: 0 }]] },
+    'Atur Penutup': { main: [[{ node: 'Laporan', type: 'main', index: 0 }]] },
     Laporan: { main: [[{ node: 'Kirim', type: 'main', index: 0 }]] },
   },
   active: false,
