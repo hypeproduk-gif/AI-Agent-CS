@@ -1,0 +1,63 @@
+1
+00:00:00,050 --> 00:00:07,240
+Filo AutoPost is a private tool that lets a creator publish their own photos and videos to their own TikTok accounts.
+
+2
+00:00:07,570 --> 00:00:16,400
+The owner connects an account once, plans posts in a spreadsheet, and the tool publishes at the scheduled time through the TikTok Content Posting API.
+
+3
+00:00:17,010 --> 00:00:19,800
+These are the three permissions the app uses.
+
+4
+00:00:20,683 --> 00:00:24,153
+To connect an account, the owner runs the login command.
+
+5
+00:00:24,443 --> 00:00:28,953
+The app opens the official TikTok authorization screen through Login Kit.
+
+6
+00:00:29,243 --> 00:00:37,913
+The user sees exactly what is requested: basic profile information, permission to post content, and permission to upload content.
+
+7
+00:00:38,003 --> 00:00:42,433
+The user continues, and the app confirms that the account is connected.
+
+8
+00:00:44,683 --> 00:00:47,353
+Now we publish a photo carousel.
+
+9
+00:00:47,483 --> 00:00:53,593
+The app takes two photos from a folder and sends them to TikTok through the Content Posting API.
+
+10
+00:00:53,723 --> 00:00:56,533
+TikTok confirms that the post is complete.
+
+11
+00:00:56,917 --> 00:01:00,627
+The new carousel appears in the creator's own TikTok profile.
+
+12
+00:01:01,157 --> 00:01:06,567
+Because the app is in sandbox mode, the post is visible only to the account owner.
+
+13
+00:01:06,917 --> 00:01:08,767
+Next, a single video.
+
+14
+00:01:09,157 --> 00:01:15,267
+The app uploads the video file in chunks, and TikTok confirms that the video is published.
+
+15
+00:01:19,317 --> 00:01:22,467
+Both posts appear in the creator's own account.
+
+16
+00:01:22,597 --> 00:01:28,867
+Filo AutoPost only publishes the owner's own content, to accounts the owner has authorized.
