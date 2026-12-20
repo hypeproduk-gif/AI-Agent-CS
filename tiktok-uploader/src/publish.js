@@ -3,6 +3,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { cfg } from './config.js';
 import { makeSlideshow, toJpeg } from './slideshow.js';
+import { useAccount } from './auth.js';
 import { postPhotos, postVideo, waitForPublish } from './tiktok.js';
 
 const MAX_PHOTOS = 35;
@@ -62,6 +63,7 @@ async function publishVideoMode(files, opts) {
 
 /** Upload satu postingan dari sekumpulan foto. */
 export function publish(files, opts = {}) {
+  useAccount(opts.account);
   const mode = opts.mode ?? cfg.mode;
   return mode === 'photo' ? publishPhotoMode(files, opts) : publishVideoMode(files, opts);
 }

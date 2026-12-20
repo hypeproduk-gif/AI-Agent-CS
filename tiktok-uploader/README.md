@@ -25,13 +25,28 @@ Dua mode:
    node src/cli.js auth --url "https://situsmu.com/callback?code=...&state=..."
    ```
 
+## Banyak akun TikTok
+
+Satu app TikTok bisa dipakai banyak akun. Login tiap akun dengan nama pendek (di browser, login TikTok akun yang
+bersangkutan dulu, atau pakai jendela incognito):
+
+```bash
+node src/cli.js auth --account toko1
+node src/cli.js auth --account toko2
+node src/cli.js auth --account toko3
+node src/cli.js accounts        # daftar akun yang sudah login
+```
+
+Di Sheet tambahkan kolom `akun` berisi nama tadi. Kolom kosong = akun `default`. Selama masa Sandbox, tiap akun
+harus didaftarkan sebagai Target user di portal TikTok.
+
 ## Cara kerja utama: Google Sheet -> jadwal otomatis
 
-1. Buat Google Sheet dengan baris pertama: `jadwal | caption | foto`.
+1. Buat Google Sheet dengan baris pertama: `jadwal | akun | caption | foto` (kolom `akun` opsional).
 
-   | jadwal | caption | foto |
-   |---|---|---|
-   | 2026-12-21 19:00 | Promo hari ini #fyp | https://drive.google.com/file/d/AAA/view, https://drive.google.com/file/d/BBB/view |
+   | jadwal | akun | caption | foto |
+   |---|---|---|---|
+   | 2026-12-21 19:00 | toko1 | Promo hari ini #fyp | https://drive.google.com/file/d/AAA/view, https://drive.google.com/file/d/BBB/view |
 
    - `jadwal`: `YYYY-MM-DD HH:mm` atau `DD/MM/YYYY HH:mm` (zona waktu diatur `TIMEZONE_OFFSET`, default WIB).
    - `foto`: link foto Google Drive (atur "Anyone with the link"), dipisah koma/spasi. Satu baris = satu postingan.

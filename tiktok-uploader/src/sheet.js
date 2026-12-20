@@ -39,6 +39,7 @@ const norm = (h) => h.trim().toLowerCase().replace(/[^a-z]/g, '');
 const COLS = {
   jadwal: ['jadwal', 'schedule', 'tanggal', 'waktu', 'tanggaljam'],
   caption: ['caption', 'teks', 'deskripsi'],
+  akun: ['akun', 'account', 'tiktok', 'channel'],
   foto: ['foto', 'photo', 'photos', 'gambar', 'linkfoto', 'link'],
 };
 
@@ -51,9 +52,10 @@ export function parseRows(csv) {
   return body.map((r, n) => {
     const jadwal = (r[idx.jadwal] || '').trim();
     const caption = idx.caption >= 0 ? (r[idx.caption] || '').trim() : '';
+    const akun = idx.akun >= 0 ? (r[idx.akun] || '').trim().toLowerCase() : '';
     const photos = (r[idx.foto] || '').split(/[\s,;]+/).filter((x) => /^https?:\/\//.test(x));
-    return { line: n + 2, jadwal, due: parseWhen(jadwal), caption, photos,
-      id: crypto.createHash('sha1').update([jadwal, caption, photos.join('|')].join('\n')).digest('hex').slice(0, 12) };
+    return { line: n + 2, jadwal, akun, due: parseWhen(jadwal), caption, photos,
+      id: crypto.createHash('sha1').update([jadwal, akun, caption, photos.join('|')].join('\n')).digest('hex').slice(0, 12) };
   }).filter((x) => x.jadwal || x.photos.length);
 }
 
@@ -117,14 +119,14 @@ export async function tick({ dryRun = false, opts = {} } = {}) {
       console.log(`Baris ${r.line}: jadwal sudah lewat >24 jam, dilewati`);
       state[r.id] = { status: 'gave_up', error: 'terlewat' }; continue;
     }
-    console.log(`Baris ${r.line} (${r.jadwal}): ${dryRun ? 'AKAN diupload' : 'upload'} ${r.photos.length} foto`);
+    console.log(`Baris ${r.line} (${r.jadwal}, akun ${r.akun || 'default'}): ${dryRun ? 'AKAN diupload' : 'upload'} ${r.photos.length} foto`);
     if (dryRun) continue;
     fs.mkdirSync(cfg.tmpDir, { recursive: true });
     const dir = fs.mkdtempSync(path.join(cfg.tmpDir, 'row-'));
     try {
       const files = [];
       for (const [i, u] of r.photos.entries()) files.push(await download(u, dir, i));
-      const out = await publish(files, { ...opts, caption: r.caption });
+      const out = await publish(files, { ...opts, caption: r.caption, account: r.akun || 'default' });
       state[r.id] = { status: 'done', publishId: out.publishId, at: Date.now() };
       console.log(`  OK publish_id=${out.publishId}`);
     } catch (e) {

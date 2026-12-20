@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { cfg, ROOT } from './config.js';
-import { login } from './auth.js';
+import { login, listAccounts, useAccount } from './auth.js';
 import { publish } from './publish.js';
 import { IMG_EXT } from './slideshow.js';
 import { tick } from './sheet.js';
@@ -15,12 +15,12 @@ const { values: v, positionals } = parseArgs({
   options: {
     caption: { type: 'string', short: 'c' }, mode: { type: 'string', short: 'm' },
     privacy: { type: 'string' }, draft: { type: 'boolean' }, direct: { type: 'boolean' },
-    url: { type: 'string' }, dir: { type: 'string', short: 'd' },
+    url: { type: 'string' }, account: { type: 'string', short: 'a' }, dir: { type: 'string', short: 'd' },
     'per-file': { type: 'boolean' }, 'dry-run': { type: 'boolean' }, interval: { type: 'string' }, once: { type: 'boolean' },
   },
 });
 const draft = v.direct ? false : v.draft ? true : undefined;
-const opts = { caption: v.caption, mode: v.mode, privacy: v.privacy, draft };
+const opts = { account: v.account, caption: v.caption, mode: v.mode, privacy: v.privacy, draft };
 
 const isImg = (f) => IMG_EXT.includes(path.extname(f).toLowerCase());
 const listImages = (dir) => fs.readdirSync(dir).filter(isImg).sort().map((f) => path.join(dir, f));
@@ -31,7 +31,8 @@ function expand(paths) {
 
 const help = `TikTok Photo Uploader
 
-  auth [--url <redirect-url>]      login TikTok (sekali saja)
+  auth --account <nama> [--url ..] login satu akun TikTok (ulangi untuk tiap akun)
+  accounts                         daftar akun yang sudah login
   whoami                           cek akun & opsi privasi yang diizinkan
   post <foto|folder...> [opsi]     upload satu postingan dari foto-foto itu
   sheet [--once] [--dry-run]       baca Google Sheet, upload tepat saat jadwal tiba (jalan terus)
@@ -85,11 +86,13 @@ async function runWatch() {
 try {
   switch (cmd) {
     case 'auth': {
-      const t = await login({ pasted: v.url });
-      console.log('Login berhasil. open_id =', t.open_id);
+      const t = await login({ pasted: v.url, account: v.account || 'default' });
+      console.log(`Login berhasil untuk akun "${v.account || 'default'}". open_id =`, t.open_id);
       break;
     }
+    case 'accounts': console.log(listAccounts().join('\n') || '(belum ada akun login)'); break;
     case 'whoami': {
+      useAccount(v.account);
       const i = await creatorInfo();
       console.log(`@${i.creator_username} (${i.creator_nickname})`);
       console.log('Privasi yang diizinkan:', i.privacy_level_options?.join(', '));

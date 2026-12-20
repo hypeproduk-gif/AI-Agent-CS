@@ -27,14 +27,33 @@ async function tokenRequest(params) {
   };
 }
 
-function save(t) { fs.writeFileSync(cfg.tokenFile, JSON.stringify(t, null, 2), { mode: 0o600 }); return t; }
+// tokens.json: { "akun1": {...token}, "akun2": {...} }  (format lama satu-akun otomatis jadi "default")
+function loadAll() {
+  if (!fs.existsSync(cfg.tokenFile)) return {};
+  const j = JSON.parse(fs.readFileSync(cfg.tokenFile, 'utf8'));
+  return j.access_token ? { default: j } : j;
+}
+function save(account, t) {
+  const all = loadAll(); all[account] = t;
+  fs.writeFileSync(cfg.tokenFile, JSON.stringify(all, null, 2), { mode: 0o600 });
+  return t;
+}
+export const listAccounts = () => Object.keys(loadAll());
+
+// Akun yang sedang dipakai. Upload berjalan berurutan, jadi variabel sederhana ini aman.
+let current = 'default';
+export const useAccount = (name) => { current = name || 'default'; };
 
 export async function getAccessToken() {
   requireCreds();
-  if (!fs.existsSync(cfg.tokenFile)) throw new Error('Belum login. Jalankan: node src/cli.js auth');
-  let t = JSON.parse(fs.readFileSync(cfg.tokenFile, 'utf8'));
+  const all = loadAll();
+  let t = all[current];
+  if (!t) {
+    const have = Object.keys(all).join(', ') || '(belum ada)';
+    throw new Error(`Akun "${current}" belum login. Jalankan: node src/cli.js auth --account ${current}  (akun tersedia: ${have})`);
+  }
   if (Date.now() >= t.expires_at) {
-    t = save(await tokenRequest({ grant_type: 'refresh_token', refresh_token: t.refresh_token }));
+    t = save(current, await tokenRequest({ grant_type: 'refresh_token', refresh_token: t.refresh_token }));
   }
   return t.access_token;
 }
@@ -44,8 +63,9 @@ const sha256hex = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
 const pkceFile = path.join(cfg.tmpDir, 'pkce.json');
 
-export async function login({ pasted } = {}) {
+export async function login({ pasted, account = 'default' } = {}) {
   requireCreds();
+  current = account;
   let verifier = crypto.randomBytes(48).toString('base64url');
   if (pasted) {
     // lanjutkan login yang dimulai sebelumnya: verifier harus sama
@@ -92,7 +112,7 @@ export async function login({ pasted } = {}) {
     }
   });
 
-  return save(await tokenRequest({
+  return save(account, await tokenRequest({
     code, grant_type: 'authorization_code', redirect_uri: cfg.redirectUri, code_verifier: verifier,
   }));
 }
