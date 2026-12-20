@@ -6,6 +6,7 @@ import { cfg, ROOT } from './config.js';
 import { login } from './auth.js';
 import { publish } from './publish.js';
 import { IMG_EXT } from './slideshow.js';
+import { tick } from './sheet.js';
 import { creatorInfo, fetchStatus } from './tiktok.js';
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -15,7 +16,7 @@ const { values: v, positionals } = parseArgs({
     caption: { type: 'string', short: 'c' }, mode: { type: 'string', short: 'm' },
     privacy: { type: 'string' }, draft: { type: 'boolean' }, direct: { type: 'boolean' },
     url: { type: 'string' }, dir: { type: 'string', short: 'd' },
-    'per-file': { type: 'boolean' }, interval: { type: 'string' }, once: { type: 'boolean' },
+    'per-file': { type: 'boolean' }, 'dry-run': { type: 'boolean' }, interval: { type: 'string' }, once: { type: 'boolean' },
   },
 });
 const draft = v.direct ? false : v.draft ? true : undefined;
@@ -33,6 +34,7 @@ const help = `TikTok Photo Uploader
   auth [--url <redirect-url>]      login TikTok (sekali saja)
   whoami                           cek akun & opsi privasi yang diizinkan
   post <foto|folder...> [opsi]     upload satu postingan dari foto-foto itu
+  sheet [--once] [--dry-run]       baca Google Sheet, upload sesuai jadwal (jalan terus)
   watch [--dir inbox] [opsi]       pantau folder; foto baru otomatis diupload
   status <publish_id>              cek status upload
 
@@ -100,6 +102,16 @@ try {
       console.log(`Mengupload ${files.length} foto (mode ${opts.mode ?? cfg.mode})...`);
       const r = await publish(files, opts);
       console.log(`Selesai. publish_id=${r.publishId} status=${r.status.status}`);
+      break;
+    }
+    case 'sheet': {
+      const every = Number(v.interval || 60) * 1000;
+      console.log(`Membaca sheet tiap ${every / 1000}s. Ctrl+C untuk berhenti.`);
+      do {
+        try { await tick({ dryRun: v['dry-run'], opts }); } catch (e) { console.error('Error:', e.message); if (v.once) throw e; }
+        if (v.once) break;
+        await new Promise((r) => setTimeout(r, every));
+      } while (true);
       break;
     }
     case 'watch': await runWatch(); break;

@@ -27,6 +27,9 @@ export const cfg = {
   caption: e.DEFAULT_CAPTION || '',
   hashtags: e.DEFAULT_HASHTAGS || '',
   secondsPerPhoto: Number(e.SECONDS_PER_PHOTO || 3),
+  sheetUrl: e.SHEET_URL || '',
+  tzOffset: e.TIMEZONE_OFFSET || '+07:00',
+  stateFile: path.join(ROOT, 'state.json'),
   tokenFile: path.join(ROOT, 'tokens.json'),
   tmpDir: path.join(ROOT, '.tmp'),
 };

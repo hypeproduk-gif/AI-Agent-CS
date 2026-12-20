@@ -25,7 +25,26 @@ Dua mode:
    node src/cli.js auth --url "https://situsmu.com/callback?code=...&state=..."
    ```
 
-## Pemakaian
+## Cara kerja utama: Google Sheet -> jadwal otomatis
+
+1. Buat Google Sheet dengan baris pertama: `jadwal | caption | foto`.
+
+   | jadwal | caption | foto |
+   |---|---|---|
+   | 2026-12-21 19:00 | Promo hari ini #fyp | https://drive.google.com/file/d/AAA/view, https://drive.google.com/file/d/BBB/view |
+
+   - `jadwal`: `YYYY-MM-DD HH:mm` atau `DD/MM/YYYY HH:mm` (zona waktu diatur `TIMEZONE_OFFSET`, default WIB).
+   - `foto`: link foto Google Drive (atur "Anyone with the link"), dipisah koma/spasi. Satu baris = satu postingan.
+2. Bagikan sheet sebagai "Anyone with the link: Viewer", tempel linknya ke `SHEET_URL` di `.env`.
+3. Jalankan `node src/cli.js sheet` dan biarkan hidup (di laptop yang menyala atau VPS). Tiap 60 detik app membaca
+   sheet dan mengupload baris yang jadwalnya sudah tiba. Baris yang sudah diupload dicatat di `state.json`, jadi
+   tidak akan dobel posting. Gagal akan dicoba ulang maksimal 3 kali.
+   `--dry-run` hanya menampilkan apa yang akan diupload.
+
+TikTok API tidak punya fitur jadwal sendiri, jadi penjadwalannya dilakukan app ini. App harus tetap berjalan saat jam jadwal tiba.
+Jadwal yang sudah lewat lebih dari 24 jam dilewati saat app baru dinyalakan.
+
+## Pemakaian lain
 
 ```bash
 # cek akun & opsi privasi

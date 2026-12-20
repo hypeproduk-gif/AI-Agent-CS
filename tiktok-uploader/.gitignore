@@ -4,3 +4,4 @@ inbox/
 posted/
 failed/
 .tmp/
+state.json
