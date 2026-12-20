@@ -13,7 +13,7 @@ Dua mode:
 
 1. Buat app di https://developers.tiktok.com/apps. Tambahkan produk **Login Kit** dan **Content Posting API**
    (scope `user.info.basic`, `video.upload`, `video.publish`).
-2. Daftarkan Redirect URI `http://localhost:3000/callback`. Kalau TikTok menolak http, pakai URL https milikmu
+2. Daftarkan Redirect URI `http://127.0.0.1:3000/callback`. Kalau TikTok menolak http, pakai URL https milikmu
    dan login dengan `auth --url` (lihat di bawah).
 3. `cp .env.example .env`, lalu isi `TIKTOK_CLIENT_KEY` dan `TIKTOK_CLIENT_SECRET`.
 4. Login:

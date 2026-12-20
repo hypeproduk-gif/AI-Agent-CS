@@ -17,7 +17,7 @@ const e = process.env;
 export const cfg = {
   clientKey: e.TIKTOK_CLIENT_KEY || '',
   clientSecret: e.TIKTOK_CLIENT_SECRET || '',
-  redirectUri: e.TIKTOK_REDIRECT_URI || 'http://localhost:3000/callback',
+  redirectUri: e.TIKTOK_REDIRECT_URI || 'http://127.0.0.1:3000/callback',
   apiBase: e.TIKTOK_API_BASE || 'https://open.tiktokapis.com',
   authBase: e.TIKTOK_AUTH_BASE || 'https://www.tiktok.com',
   mode: (e.UPLOAD_MODE || 'video').toLowerCase(),
