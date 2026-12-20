@@ -1,0 +1,13 @@
+{
+  "name": "tiktok-photo-uploader",
+  "version": "1.0.0",
+  "description": "Upload foto otomatis ke TikTok (Content Posting API) - tanpa dependensi",
+  "type": "module",
+  "bin": { "tiktok-uploader": "src/cli.js" },
+  "scripts": {
+    "auth": "node src/cli.js auth",
+    "watch": "node src/cli.js watch",
+    "test": "node test/run.js"
+  },
+  "engines": { "node": ">=18" }
+}

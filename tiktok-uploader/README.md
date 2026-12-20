@@ -1,0 +1,58 @@
+# TikTok Photo Uploader
+
+Upload foto ke TikTok otomatis lewat **TikTok Content Posting API resmi**. Tanpa dependensi npm (Node 18+).
+
+Dua mode:
+
+| Mode | Hasil | Syarat |
+|---|---|---|
+| `video` (default) | Foto digabung jadi slideshow MP4 9:16 lalu diupload | `ffmpeg` terpasang |
+| `photo` | Photo carousel asli TikTok (JPEG/WEBP, maks 35) | `PUBLIC_BASE_URL` di domain yang sudah diverifikasi di TikTok |
+
+## Setup sekali saja
+
+1. Buat app di https://developers.tiktok.com/apps. Tambahkan produk **Login Kit** dan **Content Posting API**
+   (scope `user.info.basic`, `video.upload`, `video.publish`).
+2. Daftarkan Redirect URI `http://localhost:3000/callback`. Kalau TikTok menolak http, pakai URL https milikmu
+   dan login dengan `auth --url` (lihat di bawah).
+3. `cp .env.example .env`, lalu isi `TIKTOK_CLIENT_KEY` dan `TIKTOK_CLIENT_SECRET`.
+4. Login:
+   ```bash
+   node src/cli.js auth
+   ```
+   Kalau Redirect URI bukan localhost, buka link yang tampil, izinkan, lalu salin URL tujuan redirect:
+   ```bash
+   node src/cli.js auth --url "https://situsmu.com/callback?code=...&state=..."
+   ```
+
+## Pemakaian
+
+```bash
+# cek akun & opsi privasi
+node src/cli.js whoami
+
+# upload sekali (file atau folder)
+node src/cli.js post ./foto -c "Caption #fyp #promo" --draft
+
+# otomatis: taruh foto di folder inbox/, otomatis diupload
+node src/cli.js watch
+```
+
+`watch` memantau `inbox/`. Foto yang sudah stabil diupload jadi satu postingan (maks 35), lalu dipindah ke `posted/`
+(atau `failed/` kalau gagal). Caption diambil dari `inbox/caption.txt`, atau `DEFAULT_CAPTION`.
+Pakai `--per-file` supaya satu foto = satu postingan; caption per foto lewat file `nama-foto.txt` di sebelahnya.
+
+## Batasan TikTok yang perlu kamu tahu
+
+- **App yang belum diaudit TikTok** hanya bisa posting dengan privasi `SELF_ONLY` (privat). Untuk posting publik,
+  ajukan audit di developer portal. Sambil menunggu, pakai `DRAFT=true`: foto masuk ke draft TikTok dan kamu tinggal
+  menekan Post di aplikasi.
+- Mode `photo` hanya bisa menarik foto dari URL domain yang sudah diverifikasi. Server statis lokal ada di port 8080
+  (folder `.tmp/serve`). Sambungkan ke internet lewat tunnel (mis. Cloudflare Tunnel) dan isi `PUBLIC_BASE_URL`.
+- Token akses diperbarui otomatis. `tokens.json` berisi kredensial, jangan di-commit (sudah di `.gitignore`).
+
+## Tes
+
+```bash
+node test/run.js   # simulasi lengkap dengan server TikTok tiruan
+```

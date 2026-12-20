@@ -1,0 +1,112 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import { cfg, ROOT } from './config.js';
+import { login } from './auth.js';
+import { publish } from './publish.js';
+import { IMG_EXT } from './slideshow.js';
+import { creatorInfo, fetchStatus } from './tiktok.js';
+
+const [cmd, ...rest] = process.argv.slice(2);
+const { values: v, positionals } = parseArgs({
+  args: rest, allowPositionals: true,
+  options: {
+    caption: { type: 'string', short: 'c' }, mode: { type: 'string', short: 'm' },
+    privacy: { type: 'string' }, draft: { type: 'boolean' }, direct: { type: 'boolean' },
+    url: { type: 'string' }, dir: { type: 'string', short: 'd' },
+    'per-file': { type: 'boolean' }, interval: { type: 'string' }, once: { type: 'boolean' },
+  },
+});
+const draft = v.direct ? false : v.draft ? true : undefined;
+const opts = { caption: v.caption, mode: v.mode, privacy: v.privacy, draft };
+
+const isImg = (f) => IMG_EXT.includes(path.extname(f).toLowerCase());
+const listImages = (dir) => fs.readdirSync(dir).filter(isImg).sort().map((f) => path.join(dir, f));
+
+function expand(paths) {
+  return paths.flatMap((p) => (fs.statSync(p).isDirectory() ? listImages(p) : [p])).filter(isImg);
+}
+
+const help = `TikTok Photo Uploader
+
+  auth [--url <redirect-url>]      login TikTok (sekali saja)
+  whoami                           cek akun & opsi privasi yang diizinkan
+  post <foto|folder...> [opsi]     upload satu postingan dari foto-foto itu
+  watch [--dir inbox] [opsi]       pantau folder; foto baru otomatis diupload
+  status <publish_id>              cek status upload
+
+Opsi: -c "caption"  -m video|photo  --privacy SELF_ONLY|PUBLIC_TO_EVERYONE|...
+      --draft (kirim ke draft TikTok)  --direct (langsung posting)
+watch: --per-file (satu foto = satu postingan)  --interval 15  --once
+`;
+
+async function runWatch() {
+  const dir = path.resolve(v.dir || path.join(ROOT, 'inbox'));
+  const posted = path.join(dir, '..', 'posted'), failed = path.join(dir, '..', 'failed');
+  [dir, posted, failed].forEach((d) => fs.mkdirSync(d, { recursive: true }));
+  const every = Number(v.interval || 15) * 1000;
+  console.log(`Memantau ${dir} (tiap ${every / 1000}s). Caption: ${dir}/caption.txt atau DEFAULT_CAPTION. Ctrl+C untuk berhenti.`);
+
+  const readCaption = (file) => {
+    const side = file && file.replace(/\.[^.]+$/, '.txt');
+    if (side && fs.existsSync(side)) return fs.readFileSync(side, 'utf8').trim();
+    const c = path.join(dir, 'caption.txt');
+    return v.caption ?? (fs.existsSync(c) ? fs.readFileSync(c, 'utf8').trim() : undefined);
+  };
+  const move = (files, to) => files.forEach((f) => {
+    fs.renameSync(f, path.join(to, `${Date.now()}-${path.basename(f)}`));
+    const side = f.replace(/\.[^.]+$/, '.txt');
+    if (fs.existsSync(side)) fs.renameSync(side, path.join(to, `${Date.now()}-${path.basename(side)}`));
+  });
+
+  do {
+    // hanya file yang sudah stabil (tidak berubah >5 detik) supaya tidak mengambil file yang masih dicopy
+    const ready = listImages(dir).filter((f) => Date.now() - fs.statSync(f).mtimeMs > 5000);
+    const batches = v['per-file'] ? ready.map((f) => [f]) : ready.length ? [ready.slice(0, 35)] : [];
+    for (const files of batches) {
+      try {
+        console.log(`Upload ${files.length} foto...`);
+        const r = await publish(files, { ...opts, caption: readCaption(v['per-file'] ? files[0] : null) });
+        console.log(`OK publish_id=${r.publishId} status=${r.status.status}`);
+        move(files, posted);
+      } catch (e) {
+        console.error('GAGAL:', e.message);
+        move(files, failed);
+      }
+    }
+    if (v.once) break;
+    await new Promise((r) => setTimeout(r, every));
+  } while (true);
+}
+
+try {
+  switch (cmd) {
+    case 'auth': {
+      const t = await login({ pasted: v.url });
+      console.log('Login berhasil. open_id =', t.open_id);
+      break;
+    }
+    case 'whoami': {
+      const i = await creatorInfo();
+      console.log(`@${i.creator_username} (${i.creator_nickname})`);
+      console.log('Privasi yang diizinkan:', i.privacy_level_options?.join(', '));
+      console.log('Durasi video maks:', i.max_video_post_duration_sec, 'detik');
+      break;
+    }
+    case 'post': {
+      const files = expand(positionals);
+      if (!files.length) throw new Error('Tidak ada foto (jpg/png/webp) ditemukan.');
+      console.log(`Mengupload ${files.length} foto (mode ${opts.mode ?? cfg.mode})...`);
+      const r = await publish(files, opts);
+      console.log(`Selesai. publish_id=${r.publishId} status=${r.status.status}`);
+      break;
+    }
+    case 'watch': await runWatch(); break;
+    case 'status': console.log(await fetchStatus(positionals[0])); break;
+    default: console.log(help);
+  }
+} catch (e) {
+  console.error('Error:', e.message);
+  process.exit(1);
+}
