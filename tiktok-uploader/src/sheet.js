@@ -103,13 +103,15 @@ export async function tick({ dryRun = false, opts = {} } = {}) {
   const rows = parseRows(await res.text());
   const state = loadState();
   const now = new Date();
+  let next = null; // waktu terdekat yang perlu dicek lagi
+  const soon = (t) => { if (t && (!next || t < next)) next = t; };
 
   for (const r of rows) {
     const st = state[r.id];
     if (st?.status === 'done' || st?.status === 'gave_up') continue;
     if (!r.due) { if (!st) { console.log(`Baris ${r.line}: format jadwal tidak dikenali "${r.jadwal}"`); state[r.id] = { status: 'gave_up', error: 'jadwal tidak valid' }; } continue; }
-    if (r.due > now) continue;
-    if (st?.status === 'failed' && Date.now() - st.at < 10 * 60e3) continue; // coba ulang tiap 10 menit
+    if (r.due > now) { if (r.photos.length) soon(r.due); continue; }
+    if (st?.status === 'failed' && Date.now() - st.at < 10 * 60e3) { soon(new Date(st.at + 10 * 60e3)); continue; } // coba ulang tiap 10 menit
     if (!r.photos.length) continue;
     if (now - r.due > 24 * 3600e3 && !st) { // jangan posting jadwal basi (>24 jam) saat app baru nyala
       console.log(`Baris ${r.line}: jadwal sudah lewat >24 jam, dilewati`);
@@ -129,9 +131,10 @@ export async function tick({ dryRun = false, opts = {} } = {}) {
       const tries = (st?.tries || 0) + 1;
       state[r.id] = { status: tries >= 3 ? 'gave_up' : 'failed', tries, error: e.message, at: Date.now() };
       console.error(`  GAGAL (${tries}/3): ${e.message}`);
+      if (tries < 3) soon(new Date(Date.now() + 10 * 60e3));
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
     saveState(state);
   }
   saveState(state);
-  return rows;
+  return { rows, next };
 }

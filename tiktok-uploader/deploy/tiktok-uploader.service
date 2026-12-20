@@ -1,0 +1,14 @@
+[Unit]
+Description=TikTok scheduled uploader
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/tiktok-uploader
+ExecStart=/usr/bin/node src/cli.js sheet
+Restart=always
+RestartSec=10
+User=tiktok
+
+[Install]
+WantedBy=multi-user.target

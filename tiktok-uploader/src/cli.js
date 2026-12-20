@@ -34,7 +34,7 @@ const help = `TikTok Photo Uploader
   auth [--url <redirect-url>]      login TikTok (sekali saja)
   whoami                           cek akun & opsi privasi yang diizinkan
   post <foto|folder...> [opsi]     upload satu postingan dari foto-foto itu
-  sheet [--once] [--dry-run]       baca Google Sheet, upload sesuai jadwal (jalan terus)
+  sheet [--once] [--dry-run]       baca Google Sheet, upload tepat saat jadwal tiba (jalan terus)
   watch [--dir inbox] [opsi]       pantau folder; foto baru otomatis diupload
   status <publish_id>              cek status upload
 
@@ -105,12 +105,17 @@ try {
       break;
     }
     case 'sheet': {
-      const every = Number(v.interval || 60) * 1000;
-      console.log(`Membaca sheet tiap ${every / 1000}s. Ctrl+C untuk berhenti.`);
+      // Tidur sampai jadwal terdekat; sheet hanya dibaca saat jadwal tiba (plus cek ringan tiap --interval detik
+      // supaya baris baru yang ditambahkan ke sheet ikut terbaca).
+      const maxWait = Number(v.interval || 1800) * 1000;
+      console.log(`Mode jadwal: sheet dibaca saat waktu upload tiba (cek ringan maks tiap ${maxWait / 60000} menit).`);
       do {
-        try { await tick({ dryRun: v['dry-run'], opts }); } catch (e) { console.error('Error:', e.message); if (v.once) throw e; }
+        let next = null;
+        try { ({ next } = await tick({ dryRun: v['dry-run'], opts })); } catch (e) { console.error('Error:', e.message); if (v.once) throw e; }
         if (v.once) break;
-        await new Promise((r) => setTimeout(r, every));
+        const wait = Math.min(maxWait, Math.max(5000, next ? next - Date.now() + 1000 : maxWait));
+        console.log(next ? `Upload berikutnya: ${next.toLocaleString('id-ID')} (tidur ${Math.round(wait / 60000)} menit)` : 'Tidak ada jadwal menunggu.');
+        await new Promise((r) => setTimeout(r, wait));
       } while (true);
       break;
     }

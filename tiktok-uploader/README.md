@@ -36,12 +36,23 @@ Dua mode:
    - `jadwal`: `YYYY-MM-DD HH:mm` atau `DD/MM/YYYY HH:mm` (zona waktu diatur `TIMEZONE_OFFSET`, default WIB).
    - `foto`: link foto Google Drive (atur "Anyone with the link"), dipisah koma/spasi. Satu baris = satu postingan.
 2. Bagikan sheet sebagai "Anyone with the link: Viewer", tempel linknya ke `SHEET_URL` di `.env`.
-3. Jalankan `node src/cli.js sheet` dan biarkan hidup (di laptop yang menyala atau VPS). Tiap 60 detik app membaca
-   sheet dan mengupload baris yang jadwalnya sudah tiba. Baris yang sudah diupload dicatat di `state.json`, jadi
+3. Jalankan `node src/cli.js sheet` dan biarkan hidup (di laptop yang menyala atau VPS). App membaca
+   sheet dan mengupload baris tepat saat jadwalnya tiba. Baris yang sudah diupload dicatat di `state.json`, jadi
    tidak akan dobel posting. Gagal akan dicoba ulang maksimal 3 kali.
    `--dry-run` hanya menampilkan apa yang akan diupload.
 
-TikTok API tidak punya fitur jadwal sendiri, jadi penjadwalannya dilakukan app ini. App harus tetap berjalan saat jam jadwal tiba.
+## Jalan di VPS (laptop boleh mati)
+
+1. Di laptop: isi `.env` dan jalankan `node src/cli.js auth` sekali, sehingga `tokens.json` terbuat.
+2. Salin folder `tiktok-uploader/` (termasuk `.env` dan `tokens.json`) ke VPS Ubuntu/Debian, mis. dengan `scp -r`.
+3. Di VPS, dari dalam folder itu: `sudo bash deploy/setup-vps.sh`. Ini memasang ffmpeg dan Node, lalu menjalankan app
+   sebagai service yang otomatis hidup lagi kalau VPS restart. Log: `journalctl -u tiktok-uploader -f`.
+
+App tidak polling tiap menit. Ia tidur sampai jadwal terdekat, membaca sheet, upload, lalu tidur lagi. Sebagai
+pengecualian, ia tetap membaca sheet ringan tiap 30 menit (ubah dengan `--interval <detik>`) supaya baris baru yang
+kamu tambahkan ikut terbaca. Token TikTok diperbarui otomatis di VPS.
+
+TikTok API tidak punya fitur jadwal sendiri, jadi penjadwalannya dilakukan app ini; karena itu app harus hidup di VPS saat jadwal tiba.
 Jadwal yang sudah lewat lebih dari 24 jam dilewati saat app baru dinyalakan.
 
 ## Pemakaian lain
