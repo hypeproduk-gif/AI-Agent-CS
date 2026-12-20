@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Filo AutoPost - Schedule photos to your own TikTok accounts</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;color:#1e293b;line-height:1.65;background:#f8fafc}
+  header{background:linear-gradient(135deg,#0f172a,#1e3a5f);color:#fff;padding:56px 20px;text-align:center}
+  header h1{margin:0 0 8px;font-size:36px}
+  header p{margin:0;opacity:.85;font-size:18px}
+  main{max-width:760px;margin:0 auto;padding:32px 20px}
+  h2{margin-top:36px;font-size:22px}
+  .card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px 22px;margin:14px 0}
+  ol,ul{padding-left:22px}
+  footer{text-align:center;padding:28px 20px;color:#64748b;font-size:14px;border-top:1px solid #e2e8f0}
+  a{color:#4f46e5}
+</style>
+</head>
+<body>
+<header>
+  <h1>Filo AutoPost</h1>
+  <p>Schedule and publish your own photo content to your own TikTok accounts.</p>
+</header>
+<main>
+  <h2>What it is</h2>
+  <p>Filo AutoPost is a private publishing tool operated by Filo Digital. The account owner prepares a spreadsheet with a schedule, a caption and photo links. At the scheduled time, the tool publishes that content to the TikTok accounts the owner has connected. It is not a public service and does not access content of any other TikTok user.</p>
+
+  <h2>How it works</h2>
+  <div class="card">
+    <ol>
+      <li><strong>Connect.</strong> The owner connects each of their own TikTok accounts once using the official TikTok authorization screen (Login Kit).</li>
+      <li><strong>Plan.</strong> The owner fills in a spreadsheet: publish time, target account, caption and photo links.</li>
+      <li><strong>Publish.</strong> At the scheduled time, the tool turns the photos into a slideshow video and publishes it to the chosen account through the TikTok Content Posting API.</li>
+    </ol>
+  </div>
+
+  <h2>TikTok permissions used</h2>
+  <div class="card">
+    <ul>
+      <li><strong>user.info.basic</strong> - identify the connected account (open_id) so each post goes to the right account.</li>
+      <li><strong>video.upload</strong> - upload the generated video to TikTok.</li>
+      <li><strong>video.publish</strong> - publish the video to the owner's connected account at the scheduled time.</li>
+    </ul>
+  </div>
+
+  <h2>Your data</h2>
+  <p>Access tokens are stored on the operator's private server and are used only to publish the owner's own content. Photos are downloaded temporarily to build the post and then deleted. Access can be revoked at any time in TikTok under Settings &gt; Security &gt; Manage app permissions. See the <a href="/privacy">Privacy Policy</a> and <a href="/terms">Terms of Service</a>.</p>
+
+  <h2>Contact</h2>
+  <p>Filo Digital - <a href="mailto:hypeproduk@gmail.com">hypeproduk@gmail.com</a></p>
+</main>
+<footer>
+  &copy; 2026 Filo Digital &middot; <a href="/terms">Terms of Service</a> &middot; <a href="/privacy">Privacy Policy</a>
+</footer>
+</body>
+</html>
