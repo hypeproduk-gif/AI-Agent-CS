@@ -27,14 +27,16 @@ export function makeSlideshow(files, outName = `slideshow-${Date.now()}.mp4`) {
   return out;
 }
 
-/** PNG -> JPEG (TikTok photo mode hanya terima JPEG/WEBP). */
+/**
+ * Siapkan foto untuk mode photo: selalu jadi JPEG, diperkecil agar maks 1080x1920
+ * (batas ukuran TikTok, kalau lebih besar: picture_size_check_failed). Orientasi EXIF otomatis dibetulkan.
+ */
 export function toJpeg(file) {
-  const ext = path.extname(file).toLowerCase();
-  if (ext !== '.png') return file;
-  if (!hasFfmpeg()) throw new Error('Mode photo hanya menerima JPEG/WEBP; install ffmpeg untuk konversi PNG otomatis.');
+  if (!hasFfmpeg()) throw new Error('Mode photo butuh ffmpeg untuk mengecilkan foto ke 1080x1920.');
   fs.mkdirSync(cfg.tmpDir, { recursive: true });
-  const out = path.join(cfg.tmpDir, path.basename(file, ext) + '.jpg');
-  const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', file, '-q:v', '2', out]);
-  if (r.status !== 0) throw new Error('Konversi PNG gagal: ' + file);
+  const out = path.join(cfg.tmpDir, `${Date.now()}-${Math.random().toString(36).slice(2, 6)}.jpg`);
+  const vf = "scale='min(1080,iw)':'min(1920,ih)':force_original_aspect_ratio=decrease";
+  const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', file, '-vf', vf, '-frames:v', '1', '-q:v', '3', out]);
+  if (r.status !== 0) throw new Error('Konversi foto gagal: ' + file + ' ' + String(r.stderr || ''));
   return out;
 }
