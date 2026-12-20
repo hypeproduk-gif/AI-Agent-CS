@@ -5,72 +5,59 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Showcase Dante Arkana — Koleksi Pilihan</title>
 <meta name="description" content="Katalog produk pilihan yang dipakai Dante Arkana. Klik untuk lihat langsung di Shopee.">
-<meta name="theme-color" content="#07060f">
+<meta name="theme-color" content="#faf9f7">
 <meta property="og:title" content="Showcase Dante Arkana">
 <meta property="og:description" content="Koleksi produk pilihan yang dipakai Dante. Klik untuk lihat di Shopee.">
-<!-- Ganti dengan URL foto profil/banner untuk preview saat link dibagikan -->
+<!-- Ganti dengan URL foto untuk preview saat link dibagikan -->
 <!-- <meta property="og:image" content="URL_FOTO"> -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#07060f;--card:#100e1f;--line:rgba(212,175,106,.18);--gold:#e3c27d;--gold2:#b98a3c;--vio:#8b5cf6;--vio2:#5b2fd6;--txt:#f1ecf9;--mut:#a59fb8}
+:root{--bg:#faf9f7;--card:#fff;--ink:#1c1f26;--mut:#7a7f8a;--line:#ecebe7;--acc:#ee4d2d;--acc2:#ff7a45;--soft:#f3f1ed}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
-body::before{content:"";position:fixed;inset:0;z-index:-2;background:
-radial-gradient(60% 45% at 50% -5%,rgba(139,92,246,.35),transparent 70%),
-radial-gradient(40% 35% at 90% 30%,rgba(227,194,125,.10),transparent 70%),
-radial-gradient(45% 40% at 5% 70%,rgba(91,47,214,.22),transparent 70%)}
-.stars{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.7;
-background-image:radial-gradient(1.5px 1.5px at 12% 18%,#fff,transparent),radial-gradient(1px 1px at 28% 62%,#e3c27d,transparent),radial-gradient(1.5px 1.5px at 47% 30%,#fff,transparent),radial-gradient(1px 1px at 63% 78%,#fff,transparent),radial-gradient(1.5px 1.5px at 78% 15%,#e3c27d,transparent),radial-gradient(1px 1px at 90% 55%,#fff,transparent),radial-gradient(1px 1px at 8% 88%,#fff,transparent),radial-gradient(1.5px 1.5px at 55% 92%,#e3c27d,transparent);
-animation:tw 6s ease-in-out infinite alternate}
-@keyframes tw{from{opacity:.35}to{opacity:.85}}
-.wrap{max-width:980px;margin:0 auto;padding:44px 18px 56px}
-header{text-align:center;margin-bottom:30px}
-.avatar{width:104px;height:104px;margin:0 auto 18px;border-radius:50%;padding:3px;background:conic-gradient(from 200deg,var(--gold),var(--vio),var(--gold2),var(--vio2),var(--gold));box-shadow:0 0 40px rgba(139,92,246,.45)}
-.avatar div{width:100%;height:100%;border-radius:50%;background:#0c0a18 center/cover;display:grid;place-items:center;font-family:'Cinzel',serif;font-size:38px;color:var(--gold)}
-/* Foto profil: ganti isi .avatar div dengan style="background-image:url('URL_FOTO')" dan hapus huruf D */
-h1{font-family:'Cinzel',serif;font-size:clamp(28px,6vw,42px);letter-spacing:.06em;background:linear-gradient(180deg,#fff 10%,var(--gold) 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.handle{color:var(--gold);font-weight:600;letter-spacing:.08em;margin-top:6px;font-size:14px}
-.tag{color:var(--mut);margin:14px auto 0;max-width:430px;font-size:15px;line-height:1.6}
-.rule{display:flex;align-items:center;gap:12px;justify-content:center;margin:22px auto 0;color:var(--gold2)}
-.rule i{display:block;height:1px;width:70px;background:linear-gradient(90deg,transparent,var(--gold2))}
-.rule i:last-child{transform:scaleX(-1)}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 14px;margin-bottom:6px;justify-content:center;flex-wrap:wrap}
-.chip{font:600 13px 'Plus Jakarta Sans',sans-serif;color:var(--mut);background:rgba(255,255,255,.04);border:1px solid var(--line);padding:9px 16px;border-radius:999px;cursor:pointer;transition:.2s}
-.chip:hover{color:var(--txt);border-color:var(--gold2)}
-.chip.on{color:#1a1206;background:linear-gradient(135deg,var(--gold),var(--gold2));border-color:transparent}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased}
+.wrap{max-width:960px;margin:0 auto;padding:56px 20px 56px}
+header{text-align:center;margin-bottom:34px}
+.avatar{width:92px;height:92px;margin:0 auto 18px;border-radius:50%;background:var(--soft) center/cover no-repeat;border:4px solid #fff;box-shadow:0 8px 28px -8px rgba(28,31,38,.25);display:grid;place-items:center;font-weight:800;font-size:32px;color:var(--acc)}
+/* Foto profil: tambahkan style="background-image:url('URL_FOTO')" pada .avatar dan hapus huruf D */
+h1{font-size:clamp(26px,5.5vw,36px);font-weight:800;letter-spacing:-.02em}
+.handle{color:var(--mut);font-weight:500;margin-top:4px;font-size:14px}
+.tag{color:#4a4f5a;margin:14px auto 0;max-width:400px;font-size:15px;line-height:1.65}
+.chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:0 0 26px}
+.chip{font:600 13px 'Plus Jakarta Sans',sans-serif;color:var(--mut);background:transparent;border:1px solid transparent;padding:8px 15px;border-radius:999px;cursor:pointer;transition:.2s}
+.chip:hover{color:var(--ink)}
+.chip.on{color:var(--ink);background:#fff;border-color:var(--line);box-shadow:0 1px 3px rgba(28,31,38,.06)}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
-@media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr);gap:18px}}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr);gap:20px}}
 @media(min-width:960px){.grid{grid-template-columns:repeat(4,1fr)}}
-.card{display:flex;flex-direction:column;text-decoration:none;color:inherit;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015));border:1px solid var(--line);border-radius:18px;overflow:hidden;transition:transform .25s,border-color .25s,box-shadow .25s;backdrop-filter:blur(6px)}
-.card:hover,.card:focus-visible{transform:translateY(-5px);border-color:var(--gold);box-shadow:0 14px 40px -10px rgba(139,92,246,.55),0 0 0 1px rgba(227,194,125,.25);outline:none}
-.thumb{position:relative;aspect-ratio:1/1;background:radial-gradient(circle at 30% 20%,#2a1d54,#0f0b22 70%) center/cover no-repeat;display:grid;place-items:center}
-.ph{font-size:46px;filter:drop-shadow(0 4px 14px rgba(139,92,246,.6))}
-.badge{position:absolute;top:10px;left:10px;font-size:10.5px;font-weight:700;letter-spacing:.04em;color:#1a1206;background:linear-gradient(135deg,var(--gold),var(--gold2));padding:5px 10px;border-radius:999px}
-.body{padding:13px 14px 15px;display:flex;flex-direction:column;gap:6px;flex:1}
-h3{font-size:14.5px;font-weight:700;line-height:1.35}
-.body p{font-size:12.5px;color:var(--mut);line-height:1.5;flex:1}
-.row{display:flex;align-items:center;justify-content:space-between;margin-top:8px;gap:8px}
-.price{font-weight:700;color:var(--gold);font-size:13px;white-space:nowrap}@media(max-width:420px){.row{flex-wrap:wrap}.go{width:100%;text-align:center;padding:9px}}
-.go{font-size:12px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--vio),var(--vio2));padding:7px 12px;border-radius:999px;white-space:nowrap;transition:.2s}
-.card:hover .go{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#1a1206}
+.card{display:flex;flex-direction:column;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;transition:transform .25s,box-shadow .25s,border-color .25s}
+.card:hover,.card:focus-visible{transform:translateY(-4px);box-shadow:0 18px 40px -18px rgba(28,31,38,.28);border-color:#e2e0da;outline:none}
+.thumb{position:relative;aspect-ratio:1/1;margin:8px 8px 0;border-radius:14px;background:var(--soft) center/cover no-repeat;display:grid;place-items:center}
+.ph{font-size:44px}
+.badge{position:absolute;top:9px;left:9px;font-size:10.5px;font-weight:700;color:var(--acc);background:#fff;padding:5px 10px;border-radius:999px;box-shadow:0 2px 8px rgba(28,31,38,.1)}
+.body{padding:13px 14px 15px;display:flex;flex-direction:column;gap:5px;flex:1}
+h3{font-size:14.5px;font-weight:700;line-height:1.35;letter-spacing:-.005em}
+.body p{font-size:12.5px;color:var(--mut);line-height:1.55;flex:1}
+.row{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:8px}
+.price{font-weight:700;font-size:13px;white-space:nowrap}
+.go{font-size:12px;font-weight:700;color:#fff;background:var(--acc);padding:8px 13px;border-radius:999px;white-space:nowrap;transition:.2s}
+.card:hover .go{background:var(--acc2)}
+@media(max-width:420px){.row{flex-wrap:wrap}.go{width:100%;text-align:center;padding:10px}}
 .hide{display:none}
-.note{margin:34px auto 0;max-width:520px;text-align:center;color:var(--mut);font-size:12px;line-height:1.7}
-footer{text-align:center;margin-top:22px;color:#6f6985;font-size:12px;letter-spacing:.06em}
-@media(prefers-reduced-motion:reduce){.stars{animation:none}.card{transition:none}html{scroll-behavior:auto}}
+.note{margin:40px auto 0;max-width:500px;text-align:center;color:var(--mut);font-size:12px;line-height:1.7}
+footer{text-align:center;margin-top:18px;color:#b1b4bb;font-size:12px}
+@media(prefers-reduced-motion:reduce){.card{transition:none}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<div class="stars" aria-hidden="true"></div>
 <div class="wrap">
 <header>
-  <div class="avatar"><div>D</div></div>
+  <div class="avatar">D</div>
   <h1>Dante Arkana</h1>
   <div class="handle">@dantearkana_</div>
   <p class="tag">Koleksi pilihan yang aku pakai sehari-hari. Klik produknya untuk lihat langsung di Shopee.</p>
-  <div class="rule"><i></i><span>✦</span><i></i></div>
 </header>
 
 <nav class="chips" aria-label="Kategori">
@@ -125,7 +112,7 @@ footer{text-align:center;margin-top:22px;color:#6f6985;font-size:12px;letter-spa
 </main>
 
 <p class="note">Beberapa link di halaman ini adalah link afiliasi Shopee. Kalau kamu belanja lewat link tersebut, Dante bisa mendapat komisi kecil tanpa biaya tambahan untukmu.</p>
-<footer>© Dante Arkana · @dantearkana_</footer>
+<footer>© Dante Arkana</footer>
 </div>
 <script>
 (function(){
