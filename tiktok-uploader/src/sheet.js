@@ -80,15 +80,16 @@ function ext(buf) {
   if (buf[0] === 0xff && buf[1] === 0xd8) return '.jpg';
   if (buf.slice(0, 4).toString() === 'RIFF' && buf.slice(8, 12).toString() === 'WEBP') return '.webp';
   if (buf.slice(1, 4).toString() === 'PNG') return '.png';
+  if (buf.slice(4, 8).toString() === 'ftyp') return buf.slice(8, 12).toString() === 'qt  ' ? '.mov' : '.mp4';
   return null;
 }
 
 async function download(url, dir, i) {
   const res = await fetch(directUrl(url), { redirect: 'follow' });
-  if (!res.ok) throw new Error(`Download foto gagal (HTTP ${res.status}): ${url}`);
+  if (!res.ok) throw new Error(`Download file gagal (HTTP ${res.status}): ${url}`);
   const buf = Buffer.from(await res.arrayBuffer());
   const e = ext(buf);
-  if (!e) throw new Error(`Bukan file foto (cek akses "Anyone with the link"): ${url}`);
+  if (!e) throw new Error(`Bukan foto/video (cek akses "Anyone with the link"): ${url}`);
   const f = path.join(dir, `${i}${e}`);
   fs.writeFileSync(f, buf);
   return f;

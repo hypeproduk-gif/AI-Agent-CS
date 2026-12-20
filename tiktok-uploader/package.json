@@ -7,7 +7,7 @@
   "scripts": {
     "auth": "node src/cli.js auth",
     "watch": "node src/cli.js watch",
-    "test": "node test/run.js"
+    "test": "node test/run.js && node test/sheet.js && node test/video.js"
   },
   "engines": { "node": ">=18" }
 }

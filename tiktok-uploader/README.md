@@ -25,6 +25,18 @@ Dua mode:
    node src/cli.js auth --url "https://situsmu.com/callback?code=...&state=..."
    ```
 
+## Upload video jadi (mp4/mov)
+
+Selain foto, `post` dan kolom foto di Google Sheet menerima **satu file video** (`.mp4` / `.mov`), diupload apa adanya
+tanpa slideshow dan tanpa ffmpeg:
+
+```bash
+node src/cli.js post ./klip.mp4 -c "caption" -a toko1
+```
+
+Satu postingan = satu video, atau beberapa foto. Video dicampur dengan foto/video lain ditolak. Di sheet, isi kolom foto
+dengan satu link Drive video (file besar >100 MB dari Drive bisa gagal karena halaman konfirmasi virus-scan).
+
 ## Banyak akun TikTok
 
 Satu app TikTok bisa dipakai banyak akun. Login tiap akun dengan nama pendek (di browser, login TikTok akun yang

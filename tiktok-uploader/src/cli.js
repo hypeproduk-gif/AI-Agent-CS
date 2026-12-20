@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 import { cfg, ROOT } from './config.js';
 import { login, listAccounts, useAccount } from './auth.js';
 import { publish } from './publish.js';
-import { IMG_EXT } from './slideshow.js';
+import { IMG_EXT, VID_EXT } from './slideshow.js';
 import { tick } from './sheet.js';
 import { creatorInfo, fetchStatus } from './tiktok.js';
 
@@ -22,7 +22,8 @@ const { values: v, positionals } = parseArgs({
 const draft = v.direct ? false : v.draft ? true : undefined;
 const opts = { account: v.account, caption: v.caption, mode: v.mode, privacy: v.privacy, draft };
 
-const isImg = (f) => IMG_EXT.includes(path.extname(f).toLowerCase());
+const isVid = (f) => VID_EXT.includes(path.extname(f).toLowerCase());
+const isImg = (f) => IMG_EXT.includes(path.extname(f).toLowerCase()) || isVid(f);
 const listImages = (dir) => fs.readdirSync(dir).filter(isImg).sort().map((f) => path.join(dir, f));
 
 function expand(paths) {
@@ -34,7 +35,7 @@ const help = `TikTok Photo Uploader
   auth --account <nama> [--url ..] login satu akun TikTok (ulangi untuk tiap akun)
   accounts                         daftar akun yang sudah login
   whoami                           cek akun & opsi privasi yang diizinkan
-  post <foto|folder...> [opsi]     upload satu postingan dari foto-foto itu
+  post <foto|video|folder...> [opsi]  upload satu postingan: beberapa foto (carousel) atau satu video mp4/mov
   sheet [--once] [--dry-run]       baca Google Sheet, upload tepat saat jadwal tiba (jalan terus)
   watch [--dir inbox] [opsi]       pantau folder; foto baru otomatis diupload
   status <publish_id>              cek status upload
@@ -66,7 +67,8 @@ async function runWatch() {
   do {
     // hanya file yang sudah stabil (tidak berubah >5 detik) supaya tidak mengambil file yang masih dicopy
     const ready = listImages(dir).filter((f) => Date.now() - fs.statSync(f).mtimeMs > 5000);
-    const batches = v['per-file'] ? ready.map((f) => [f]) : ready.length ? [ready.slice(0, 35)] : [];
+    const vids = ready.filter(isVid), pics = ready.filter((f) => !isVid(f));
+    const batches = [...vids.map((f) => [f]), ...(v['per-file'] ? pics.map((f) => [f]) : pics.length ? [pics.slice(0, 35)] : [])];
     for (const files of batches) {
       try {
         console.log(`Upload ${files.length} foto...`);
@@ -101,8 +103,8 @@ try {
     }
     case 'post': {
       const files = expand(positionals);
-      if (!files.length) throw new Error('Tidak ada foto (jpg/png/webp) ditemukan.');
-      console.log(`Mengupload ${files.length} foto (mode ${opts.mode ?? cfg.mode})...`);
+      if (!files.length) throw new Error('Tidak ada foto (jpg/png/webp) atau video (mp4/mov) ditemukan.');
+      console.log(files.some(isVid) ? `Mengupload video ${path.basename(files[0])}...` : `Mengupload ${files.length} foto (mode ${opts.mode ?? cfg.mode})...`);
       const r = await publish(files, opts);
       console.log(`Selesai. publish_id=${r.publishId} status=${r.status.status}`);
       break;

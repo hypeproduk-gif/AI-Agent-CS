@@ -4,6 +4,8 @@ import { spawnSync } from 'node:child_process';
 import { cfg } from './config.js';
 
 export const IMG_EXT = ['.jpg', '.jpeg', '.png', '.webp'];
+export const VID_EXT = ['.mp4', '.mov'];
+export const isVideoFile = (f) => VID_EXT.includes(path.extname(f).toLowerCase());
 
 export function hasFfmpeg() {
   return spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0;

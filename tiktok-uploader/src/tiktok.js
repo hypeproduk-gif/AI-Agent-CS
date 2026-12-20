@@ -64,7 +64,7 @@ export async function postVideo({ file, title, privacy, draft }) {
       const res = await fetch(upload_url, {
         method: 'PUT',
         headers: {
-          'Content-Type': 'video/mp4',
+          'Content-Type': file.toLowerCase().endsWith('.mov') ? 'video/quicktime' : 'video/mp4',
           'Content-Length': String(buf.length),
           'Content-Range': `bytes ${start}-${end}/${size}`,
         },

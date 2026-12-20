@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 import { cfg } from './config.js';
-import { makeSlideshow, toJpeg } from './slideshow.js';
+import { makeSlideshow, toJpeg, isVideoFile } from './slideshow.js';
 import { useAccount } from './auth.js';
 import { postPhotos, postVideo, waitForPublish } from './tiktok.js';
 
@@ -61,8 +61,26 @@ async function publishVideoMode(files, opts) {
   } finally { fs.rmSync(mp4, { force: true }); }
 }
 
-/** Upload satu postingan dari sekumpulan foto. */
+/** Video jadi (mp4/mov) diunggah apa adanya, tanpa slideshow. */
+async function publishReadyVideo(file, opts) {
+  const id = await postVideo({
+    file, title: fullCaption(opts.caption),
+    privacy: opts.privacy ?? cfg.privacy, draft: opts.draft ?? cfg.draft,
+  });
+  const status = await waitForPublish(id);
+  return { publishId: id, status };
+}
+
+/** Upload satu postingan: kumpulan foto (carousel/slideshow) ATAU satu file video. */
 export function publish(files, opts = {}) {
+  const vids = files.filter(isVideoFile);
+  if (vids.length) {
+    if (vids.length > 1 || vids.length !== files.length) {
+      throw new Error('Satu postingan = satu video saja, atau beberapa foto. Jangan campur video dengan foto/video lain.');
+    }
+    useAccount(opts.account);
+    return publishReadyVideo(vids[0], opts);
+  }
   useAccount(opts.account);
   const mode = opts.mode ?? cfg.mode;
   return mode === 'photo' ? publishPhotoMode(files, opts) : publishVideoMode(files, opts);
