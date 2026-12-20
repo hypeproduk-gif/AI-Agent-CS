@@ -43,11 +43,13 @@ Jangan pernah commit API key. Simpan hanya di n8n Credentials.
 
 ## Auto upload TikTok (`n8n/tiktok-upload.workflow.json`)
 
-Alur: tiap jam ambil 1 baris `status=ready` dari Google Sheet → unduh video → TikTok Content Posting API (`FILE_UPLOAD`) → cek status tiap 30 dtk → tandai `posted`/`failed`.
+Mendukung **video** dan **foto slide** (carousel, sampai 35 foto). Alur: tiap jam ambil 1 baris `status=ready` dari Google Sheet → (video: unduh file; foto: kirim URL gambar) → TikTok Content Posting API (`FILE_UPLOAD`) → cek status tiap 30 dtk → tandai `posted`/`failed`.
 
-1. Sheet bernama `antrean` dengan kolom: `video_url`, `caption`, `privacy`, `status`, `posted_at`, `publish_id`, `error`. Isi `status` = `ready` untuk video yang mau diposting. `privacy`: `PUBLIC_TO_EVERYONE` / `SELF_ONLY` (kosong = `SELF_ONLY`).
+1. Sheet bernama `antrean` dengan kolom: `type` (`video` atau `photo`, kosong = video), `video_url`, `image_urls` (URL foto dipisah koma/spasi/baris baru, urutan = urutan slide), `caption`, `privacy`, `status`, `posted_at`, `publish_id`, `error`. Isi `status` = `ready` untuk video yang mau diposting. `privacy`: `PUBLIC_TO_EVERYONE` / `SELF_ONLY` (kosong = `SELF_ONLY`).
 2. Daftar app di developers.tiktok.com, aktifkan produk **Login Kit** + **Content Posting API**, scope `video.publish` (atau `video.upload`), redirect URI = URL callback OAuth n8n.
 3. n8n → Credentials → **OAuth2 API**: Auth URL `https://www.tiktok.com/v2/auth/authorize/`, Access Token URL `https://open.tiktokapis.com/v2/oauth/token/`, Client ID = client key, Scope `video.publish`, Authentication = Body. Connect akun TikTok.
 4. Import workflow, pilih credential Google Sheets & TikTok, ganti `GANTI_ID_GOOGLE_SHEET`, tes lewat **Tes Manual**.
+
+Catatan: posting foto hanya bisa lewat URL, dan domain/prefix URL gambar harus diverifikasi di TikTok Developer Portal (Manage apps → URL properties). Link Google Drive tidak bisa; pakai hosting sendiri atau bucket (S3/R2/Supabase). Caption foto jadi judul (90 karakter pertama) + deskripsi.
 
 Catatan: app TikTok yang belum lolos audit hanya bisa posting `SELF_ONLY` (privat); ajukan audit agar bisa publik. Video maksimal 64 MB (1 chunk), MP4/H.264.

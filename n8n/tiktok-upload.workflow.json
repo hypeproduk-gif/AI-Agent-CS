@@ -115,6 +115,71 @@
       "id": "aics-tt-4"
     },
     {
+      "name": "Tipe?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        -60
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $('Ambil Antrean').first().json.type }}",
+              "rightValue": "photo",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        }
+      },
+      "id": "aics-tt-5"
+    },
+    {
+      "name": "TikTok Init Foto",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        -200
+      ],
+      "credentials": {
+        "oAuth2Api": {
+          "id": "GANTI",
+          "name": "TikTok OAuth2"
+        }
+      },
+      "parameters": {
+        "method": "POST",
+        "url": "https://open.tiktokapis.com/v2/post/publish/content/init/",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "oAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json; charset=UTF-8"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ (() => { const r = $('Ambil Antrean').first().json; const imgs = String(r.image_urls || '').split(/[\\s,]+/).filter(Boolean); if (!imgs.length) throw new Error('image_urls kosong'); if (imgs.length > 35) throw new Error('Maksimal 35 foto'); return JSON.stringify({ post_info: { title: String(r.caption || '').slice(0, 90), description: String(r.caption || '').slice(0, 4000), privacy_level: r.privacy || 'SELF_ONLY', disable_comment: false, auto_add_music: true }, source_info: { source: 'PULL_FROM_URL', photo_cover_index: 0, photo_images: imgs }, post_mode: 'DIRECT_POST', media_type: 'PHOTO' }); })() }}",
+        "options": {}
+      },
+      "id": "aics-tt-6"
+    },
+    {
       "name": "Unduh Video",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -133,7 +198,7 @@
           }
         }
       },
-      "id": "aics-tt-5"
+      "id": "aics-tt-7"
     },
     {
       "name": "Hitung Ukuran",
@@ -146,7 +211,7 @@
       "parameters": {
         "jsCode": "const buf = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst size = buf.length;\nif (size > 64 * 1024 * 1024) throw new Error('Video > 64MB, kompres dulu');\nconst item = $input.first();\nitem.json.video_size = size;\nitem.binary.data.mimeType = 'video/mp4';\nreturn [item];"
       },
-      "id": "aics-tt-6"
+      "id": "aics-tt-8"
     },
     {
       "name": "TikTok Init Upload",
@@ -181,7 +246,7 @@
         "jsonBody": "={{ JSON.stringify({\n  post_info: {\n    title: $('Ambil Antrean').first().json.caption,\n    privacy_level: $('Ambil Antrean').first().json.privacy || 'SELF_ONLY',\n    disable_duet: false, disable_comment: false, disable_stitch: false\n  },\n  source_info: { source: 'FILE_UPLOAD', video_size: $json.video_size, chunk_size: $json.video_size, total_chunk_count: 1 }\n}) }}",
         "options": {}
       },
-      "id": "aics-tt-7"
+      "id": "aics-tt-9"
     },
     {
       "name": "Unggah File",
@@ -208,7 +273,7 @@
         "inputDataFieldName": "data",
         "options": {}
       },
-      "id": "aics-tt-8"
+      "id": "aics-tt-10"
     },
     {
       "name": "Tunggu 30 dtk",
@@ -222,7 +287,7 @@
         "amount": 30,
         "unit": "seconds"
       },
-      "id": "aics-tt-9"
+      "id": "aics-tt-11"
     },
     {
       "name": "Cek Status",
@@ -245,10 +310,10 @@
         "genericAuthType": "oAuth2Api",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ publish_id: $('TikTok Init Upload').first().json.data.publish_id }) }}",
+        "jsonBody": "={{ JSON.stringify({ publish_id: ($('TikTok Init Foto').isExecuted ? $('TikTok Init Foto') : $('TikTok Init Upload')).first().json.data.publish_id }) }}",
         "options": {}
       },
-      "id": "aics-tt-10"
+      "id": "aics-tt-12"
     },
     {
       "name": "Status?",
@@ -320,7 +385,7 @@
           "renameFallbackOutput": "proses"
         }
       },
-      "id": "aics-tt-11"
+      "id": "aics-tt-13"
     },
     {
       "name": "Batas Cek",
@@ -333,7 +398,7 @@
       "parameters": {
         "jsCode": "if ($runIndex >= 20) throw new Error('TikTok belum selesai setelah 10 menit');\nreturn $input.all();"
       },
-      "id": "aics-tt-12"
+      "id": "aics-tt-14"
     },
     {
       "parameters": {
@@ -354,7 +419,7 @@
             "row_number": "={{ $('Ambil Antrean').first().json.row_number }}",
             "status": "posted",
             "posted_at": "={{ $now.toISO() }}",
-            "publish_id": "={{ $('TikTok Init Upload').first().json.data.publish_id }}",
+            "publish_id": "={{ ($('TikTok Init Foto').isExecuted ? $('TikTok Init Foto') : $('TikTok Init Upload')).first().json.data.publish_id }}",
             "error": ""
           },
           "matchingColumns": [
@@ -377,7 +442,7 @@
         2400,
         0
       ],
-      "id": "aics-tt-13"
+      "id": "aics-tt-15"
     },
     {
       "parameters": {
@@ -419,7 +484,7 @@
         2400,
         200
       ],
-      "id": "aics-tt-14"
+      "id": "aics-tt-16"
     }
   ],
   "connections": {
@@ -460,7 +525,36 @@
       "main": [
         [
           {
+            "node": "Tipe?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tipe?": {
+      "main": [
+        [
+          {
+            "node": "TikTok Init Foto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
             "node": "Unduh Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TikTok Init Foto": {
+      "main": [
+        [
+          {
+            "node": "Tunggu 30 dtk",
             "type": "main",
             "index": 0
           }
