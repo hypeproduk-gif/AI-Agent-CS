@@ -128,7 +128,7 @@ Setelah post masuk antrean Buffer, laptop/VPS boleh mati.
 5. Jalankan terus: `node src/cli.js buffer` (di VPS: ubah `ExecStart` service menjadi `... src/cli.js buffer`).
 
 Cara kerja antrean: tiap channel diisi sampai `BUFFER_QUEUE_LIMIT` post yang belum tayang. Baris sisanya menunggu;
-saat satu post tayang, slot kosong terisi otomatis (app tidur sampai saat itu, plus cek sheet tiap 30 menit).
+saat satu post tayang, slot kosong terisi otomatis (app tidur sampai saat itu, plus cek sheet tiap 1 jam; ubah dengan `--interval <detik>`).
 Kolom opsional `ai` (ya/tidak) menandai konten AI per baris. Status per baris ada di `buffer-state.json`.
 Jadwal harus di masa depan (minimal 5 menit); baris telat <24 jam dijadwalkan ulang ke sekitar 5 menit lagi.
 Kalau koneksi putus tepat saat membuat post, baris ditandai "cek manual di Buffer" supaya tidak terkirim dobel.

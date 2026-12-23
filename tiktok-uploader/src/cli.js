@@ -133,7 +133,7 @@ try {
         for (const c of await tiktokChannels()) console.log(`${c.name}\t${c.id}`);
         break;
       }
-      const maxWait = Number(v.interval || 1800) * 1000;
+      const maxWait = Number(v.interval || 3600) * 1000;
       console.log(`Mode Buffer: mengisi antrean Buffer dari sheet (cek sheet maks tiap ${maxWait / 60000} menit, tidur sampai ada slot kosong).`);
       do {
         let next = null;
