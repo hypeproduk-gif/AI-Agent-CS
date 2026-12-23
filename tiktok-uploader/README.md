@@ -125,7 +125,7 @@ Setelah post masuk antrean Buffer, laptop/VPS boleh mati.
 3. Cek channel: `node src/cli.js buffer channels`. Isi kolom `akun` di sheet dengan nama channel
    (`@` boleh), atau petakan lewat `BUFFER_CHANNELS=toko1=<id>,toko2=<id>,toko3=<id>`.
 4. Uji dulu tanpa mengirim: `node src/cli.js buffer --once --dry-run`, lalu `node src/cli.js buffer --once`.
-5. Jalankan terus: `node src/cli.js buffer` (di VPS: ubah `ExecStart` service menjadi `... src/cli.js buffer`).
+5. Jalankan terus: `node src/cli.js buffer` (di VPS: `sudo bash deploy/setup-vps.sh`, service-nya sudah memakai mode buffer).
 
 Cara kerja antrean: tiap channel diisi sampai `BUFFER_QUEUE_LIMIT` post yang belum tayang. Baris sisanya menunggu;
 saat satu post tayang, slot kosong terisi otomatis (app tidur sampai saat itu, plus cek sheet tiap 1 jam; ubah dengan `--interval <detik>`).

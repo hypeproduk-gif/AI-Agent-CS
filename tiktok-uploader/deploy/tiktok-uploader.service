@@ -5,8 +5,7 @@ Wants=network-online.target
 
 [Service]
 WorkingDirectory=/opt/tiktok-uploader
-ExecStart=/usr/bin/node src/cli.js sheet
-# Mode Buffer: ganti baris di atas menjadi ExecStart=/usr/bin/node src/cli.js buffer
+ExecStart=/usr/bin/node src/cli.js buffer
 Restart=always
 RestartSec=10
 User=tiktok
