@@ -5,3 +5,6 @@ posted/
 failed/
 .tmp/
 state.json
+studio-profile/
+studio-state.json
+buffer-state.json

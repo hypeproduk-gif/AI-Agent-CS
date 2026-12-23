@@ -9,6 +9,7 @@ import { IMG_EXT, VID_EXT } from './slideshow.js';
 import { tick } from './sheet.js';
 import { bufferTick } from './bufferSheet.js';
 import { tiktokChannels } from './buffer.js';
+import { studioLogin, studioTick } from './studio.js';
 import { creatorInfo, fetchStatus } from './tiktok.js';
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -41,6 +42,8 @@ const help = `TikTok Photo Uploader
   sheet [--once] [--dry-run]       baca Google Sheet, upload tepat saat jadwal tiba (jalan terus)
   buffer [--once] [--dry-run]      baca Google Sheet, isi antrean Buffer (maks 10 post/channel), jalan terus
   buffer channels                  daftar channel TikTok di Buffer (untuk kolom akun)
+  studio login -a <akun>           (tidak resmi) login manual sekali ke TikTok Studio per akun
+  studio [--once] [--dry-run]      (tidak resmi) jadwalkan baris sheet lewat TikTok Studio dengan otomasi browser
   watch [--dir inbox] [opsi]       pantau folder; foto baru otomatis diupload
   status <publish_id>              cek status upload
 
@@ -142,6 +145,16 @@ try {
         const wait = Math.min(maxWait, Math.max(5000, next ? next - Date.now() : maxWait));
         console.log(`Cek berikutnya dalam ${Math.round(wait / 60000)} menit.`);
         await new Promise((r) => setTimeout(r, wait));
+      } while (true);
+      break;
+    }
+    case 'studio': {
+      if (positionals[0] === 'login') { await studioLogin(v.account || 'default'); break; }
+      const every = Number(v.interval || 3600) * 1000;
+      do {
+        try { await studioTick({ dryRun: v['dry-run'] }); } catch (e) { console.error('Error:', e.message); if (v.once) throw e; }
+        if (v.once) break;
+        await new Promise((r) => setTimeout(r, every));
       } while (true);
       break;
     }

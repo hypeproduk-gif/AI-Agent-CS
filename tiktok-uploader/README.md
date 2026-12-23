@@ -135,3 +135,15 @@ Kalau koneksi putus tepat saat membuat post, baris ditandai "cek manual di Buffe
 
 Belum diuji dengan API Buffer asli (tes memakai server tiruan). Uji satu video dan satu carousel dulu sebelum
 mengisi banyak baris.
+
+## Mode TikTok Studio (tidak resmi, otomasi browser)
+
+Menjadwalkan lewat fitur Schedule bawaan TikTok Studio, dengan Chrome yang dikendalikan Playwright, membaca sheet
+yang sama. Tidak memakai API TikTok, jadi tidak butuh audit. Risikonya: melanggar ketentuan TikTok, tampilan Studio
+bisa berubah, dan TikTok bisa meminta verifikasi/CAPTCHA. Belum diuji pada TikTok Studio asli.
+
+1. `npm i playwright` (memakai Google Chrome yang sudah terpasang, tidak mengunduh browser).
+2. Login sekali per akun: `node src/cli.js studio login -a toko1` (login manual, tutup jendela kalau selesai).
+3. Uji: `node src/cli.js studio --once --dry-run` (mengisi form, TIDAK menekan Schedule, screenshot di `.tmp/`).
+4. Jalan: `node src/cli.js studio` (jadwal 20 menit sampai 29 hari ke depan; menit dibulatkan ke 5).
+Jalankan di laptop/komputer rumah dengan jendela browser terlihat; VPS (IP datacenter) paling rentan diminta verifikasi.
