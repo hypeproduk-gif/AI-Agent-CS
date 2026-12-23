@@ -7,6 +7,8 @@ import { login, listAccounts, useAccount } from './auth.js';
 import { publish } from './publish.js';
 import { IMG_EXT, VID_EXT } from './slideshow.js';
 import { tick } from './sheet.js';
+import { bufferTick } from './bufferSheet.js';
+import { tiktokChannels } from './buffer.js';
 import { creatorInfo, fetchStatus } from './tiktok.js';
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -37,6 +39,8 @@ const help = `TikTok Photo Uploader
   whoami                           cek akun & opsi privasi yang diizinkan
   post <foto|video|folder...> [opsi]  upload satu postingan: beberapa foto (carousel) atau satu video mp4/mov
   sheet [--once] [--dry-run]       baca Google Sheet, upload tepat saat jadwal tiba (jalan terus)
+  buffer [--once] [--dry-run]      baca Google Sheet, isi antrean Buffer (maks 10 post/channel), jalan terus
+  buffer channels                  daftar channel TikTok di Buffer (untuk kolom akun)
   watch [--dir inbox] [opsi]       pantau folder; foto baru otomatis diupload
   status <publish_id>              cek status upload
 
@@ -120,6 +124,23 @@ try {
         if (v.once) break;
         const wait = Math.min(maxWait, Math.max(5000, next ? next - Date.now() + 1000 : maxWait));
         console.log(next ? `Upload berikutnya: ${next.toLocaleString('id-ID')} (tidur ${Math.round(wait / 60000)} menit)` : 'Tidak ada jadwal menunggu.');
+        await new Promise((r) => setTimeout(r, wait));
+      } while (true);
+      break;
+    }
+    case 'buffer': {
+      if (positionals[0] === 'channels') {
+        for (const c of await tiktokChannels()) console.log(`${c.name}\t${c.id}`);
+        break;
+      }
+      const maxWait = Number(v.interval || 1800) * 1000;
+      console.log(`Mode Buffer: mengisi antrean Buffer dari sheet (cek sheet maks tiap ${maxWait / 60000} menit, tidur sampai ada slot kosong).`);
+      do {
+        let next = null;
+        try { ({ next } = await bufferTick({ dryRun: v['dry-run'] })); } catch (e) { console.error('Error:', e.message); if (v.once) throw e; }
+        if (v.once) break;
+        const wait = Math.min(maxWait, Math.max(5000, next ? next - Date.now() : maxWait));
+        console.log(`Cek berikutnya dalam ${Math.round(wait / 60000)} menit.`);
         await new Promise((r) => setTimeout(r, wait));
       } while (true);
       break;

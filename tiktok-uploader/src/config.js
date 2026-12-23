@@ -29,6 +29,13 @@ export const cfg = {
   secondsPerPhoto: Number(e.SECONDS_PER_PHOTO || 3),
   sheetUrl: e.SHEET_URL || '',
   tzOffset: e.TIMEZONE_OFFSET || '+07:00',
+  bufferKey: e.BUFFER_API_KEY || '',
+  bufferApi: e.BUFFER_API || 'https://api.buffer.com',
+  bufferUpload: e.BUFFER_UPLOAD || 'https://uploads.buffer.com/uploads',
+  bufferChannels: e.BUFFER_CHANNELS || '', // "toko1=<channelId>,toko2=<channelId>" (opsional)
+  queueLimit: Number(e.BUFFER_QUEUE_LIMIT || 10),
+  bufferAi: (e.BUFFER_AI_GENERATED || 'true').toLowerCase() !== 'false',
+  bufferStateFile: path.join(ROOT, 'buffer-state.json'),
   stateFile: path.join(ROOT, 'state.json'),
   tokenFile: path.join(ROOT, 'tokens.json'),
   tmpDir: path.join(ROOT, '.tmp'),

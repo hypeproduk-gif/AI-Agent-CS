@@ -40,6 +40,7 @@ const COLS = {
   jadwal: ['jadwal', 'schedule', 'tanggal', 'waktu', 'tanggaljam'],
   caption: ['caption', 'teks', 'deskripsi'],
   akun: ['akun', 'account', 'tiktok', 'channel'],
+  ai: ['ai', 'kontenai', 'aigenerated'],
   foto: ['foto', 'photo', 'photos', 'gambar', 'linkfoto', 'link'],
 };
 
@@ -53,8 +54,9 @@ export function parseRows(csv) {
     const jadwal = (r[idx.jadwal] || '').trim();
     const caption = idx.caption >= 0 ? (r[idx.caption] || '').trim() : '';
     const akun = idx.akun >= 0 ? (r[idx.akun] || '').trim().toLowerCase() : '';
+    const ai = idx.ai >= 0 ? (/^(ya|yes|y|true|1)$/i.test((r[idx.ai] || '').trim()) ? true : /^(tidak|no|n|false|0)$/i.test((r[idx.ai] || '').trim()) ? false : null) : null;
     const photos = (r[idx.foto] || '').split(/[\s,;]+/).filter((x) => /^https?:\/\//.test(x));
-    return { line: n + 2, jadwal, akun, due: parseWhen(jadwal), caption, photos,
+    return { line: n + 2, jadwal, akun, ai, due: parseWhen(jadwal), caption, photos,
       id: crypto.createHash('sha1').update([jadwal, akun, caption, photos.join('|')].join('\n')).digest('hex').slice(0, 12) };
   }).filter((x) => x.jadwal || x.photos.length);
 }
@@ -84,7 +86,7 @@ function ext(buf) {
   return null;
 }
 
-async function download(url, dir, i) {
+export async function download(url, dir, i) {
   const res = await fetch(directUrl(url), { redirect: 'follow' });
   if (!res.ok) throw new Error(`Download file gagal (HTTP ${res.status}): ${url}`);
   const buf = Buffer.from(await res.arrayBuffer());

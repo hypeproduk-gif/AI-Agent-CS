@@ -113,3 +113,25 @@ Pakai `--per-file` supaya satu foto = satu postingan; caption per foto lewat fil
 ```bash
 node test/run.js   # simulasi lengkap dengan server TikTok tiruan
 ```
+
+## Mode Buffer (disarankan kalau app TikTok sendiri ditolak audit)
+
+TikTok menolak audit app untuk pemakaian pribadi. Alternatifnya, posting lewat Buffer, yang sudah punya izin
+publik. App ini yang membaca Google Sheet dan mengisi antrean Buffer; Buffer yang memposting ke TikTok sesuai jam.
+Setelah post masuk antrean Buffer, laptop/VPS boleh mati.
+
+1. Sambungkan 3 akun TikTok di Buffer (Channels). Paket gratis: 3 channel, 10 post antre per channel.
+2. Buat API key di Buffer (Settings -> API), isi `BUFFER_API_KEY` di `.env` (jangan kirim ke chat).
+3. Cek channel: `node src/cli.js buffer channels`. Isi kolom `akun` di sheet dengan nama channel
+   (`@` boleh), atau petakan lewat `BUFFER_CHANNELS=toko1=<id>,toko2=<id>,toko3=<id>`.
+4. Uji dulu tanpa mengirim: `node src/cli.js buffer --once --dry-run`, lalu `node src/cli.js buffer --once`.
+5. Jalankan terus: `node src/cli.js buffer` (di VPS: ubah `ExecStart` service menjadi `... src/cli.js buffer`).
+
+Cara kerja antrean: tiap channel diisi sampai `BUFFER_QUEUE_LIMIT` post yang belum tayang. Baris sisanya menunggu;
+saat satu post tayang, slot kosong terisi otomatis (app tidur sampai saat itu, plus cek sheet tiap 30 menit).
+Kolom opsional `ai` (ya/tidak) menandai konten AI per baris. Status per baris ada di `buffer-state.json`.
+Jadwal harus di masa depan (minimal 5 menit); baris telat <24 jam dijadwalkan ulang ke sekitar 5 menit lagi.
+Kalau koneksi putus tepat saat membuat post, baris ditandai "cek manual di Buffer" supaya tidak terkirim dobel.
+
+Belum diuji dengan API Buffer asli (tes memakai server tiruan). Uji satu video dan satu carousel dulu sebelum
+mengisi banyak baris.
