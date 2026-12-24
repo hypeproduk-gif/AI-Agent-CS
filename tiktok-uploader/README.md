@@ -154,5 +154,5 @@ Postingan carousel foto lewat API tidak bisa membawa lagu. Solusinya: foto digab
 
 - Kolom opsional `musik` di sheet: `acak` (pilih acak dari folder `music/`), awalan nama file di `music/` (mis. `lofi`), atau link Drive file mp3. Kosong = carousel foto biasa tanpa suara. `tidak` = paksa tanpa lagu.
 - `MUSIC_DEFAULT=acak` di `.env` membuat semua baris foto berlagu acak tanpa mengisi kolom.
-- Folder `music/` berisi 3 lagu instrumental buatan sendiri (ElevenLabs Music): `trap-gelap`, `lofi-rnb`, `phonk-badass`. Tambahkan mp3 lain ke folder itu untuk variasi.
+- Folder `music/` berisi 5 lagu buatan sendiri (ElevenLabs Music): `midnight-swagger`, `velvet-streets`, `iron-mirage`, `last-word`, `rebel-hours`. Tambahkan mp3 lain ke folder itu untuk variasi.
 - Lagu diulang bila lebih pendek dari video, dan diberi fade in/out. Butuh `ffmpeg`.
