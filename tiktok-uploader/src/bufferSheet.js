@@ -2,12 +2,21 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { cfg } from './config.js';
 import { sheetCsvUrl, parseRows, download } from './sheet.js';
-import { VID_EXT } from './slideshow.js';
+import { VID_EXT, makeSlideshow } from './slideshow.js';
 import { tiktokChannels, pickChannel, uploadAsset, createPost } from './buffer.js';
 
 const loadState = () => (fs.existsSync(cfg.bufferStateFile) ? JSON.parse(fs.readFileSync(cfg.bufferStateFile, 'utf8')) : {});
 const saveState = (s) => fs.writeFileSync(cfg.bufferStateFile, JSON.stringify(s, null, 2));
 const MIN_LEAD = 5 * 60e3; // Buffer butuh waktu tayang di masa depan
+
+/** Pilih lagu: 'acak' = acak dari folder music/, nama file di music/, atau link (Drive). */
+async function pickTrack(spec, dir) {
+  if (/^https?:\/\//.test(spec)) return download(spec, dir, 'musik');
+  const all = fs.existsSync(cfg.musicDir) ? fs.readdirSync(cfg.musicDir).filter((f) => /\.(mp3|m4a|wav|aac)$/i.test(f)) : [];
+  const hit = /^(acak|random)$/i.test(spec) ? all[Math.floor(Math.random() * all.length)] : all.find((f) => f.toLowerCase().startsWith(spec.toLowerCase()));
+  if (!hit) throw Object.assign(new Error(`Lagu "${spec}" tidak ditemukan di folder music/`), { final: true });
+  return path.join(cfg.musicDir, hit);
+}
 
 /**
  * Satu putaran: baca sheet, lalu isi antrean Buffer tiap channel (maks BUFFER_QUEUE_LIMIT post
@@ -61,8 +70,14 @@ export async function bufferTick({ dryRun = false } = {}) {
     fs.mkdirSync(cfg.tmpDir, { recursive: true });
     const dir = fs.mkdtempSync(path.join(cfg.tmpDir, 'buf-'));
     try {
-      const files = [];
+      let files = [];
       for (const [i, u] of r.photos.entries()) files.push(await download(u, dir, i));
+      const musik = r.musik || cfg.musicDefault;
+      if (musik && !/^(tidak|no|0|-)$/i.test(musik) && !files.some((f) => VID_EXT.includes(path.extname(f).toLowerCase()))) {
+        const track = await pickTrack(musik, dir);
+        console.log(`  slideshow berlagu: ${path.basename(track)}`);
+        files = [makeSlideshow(files, `show-${r.id}.mp4`, track)];
+      }
       const vids = files.filter((f) => VID_EXT.includes(path.extname(f).toLowerCase()));
       if (vids.length && files.length > 1) throw Object.assign(new Error('Satu postingan = satu video saja, atau beberapa foto.'), { final: true });
       const assets = state[r.id]?.assets || [];

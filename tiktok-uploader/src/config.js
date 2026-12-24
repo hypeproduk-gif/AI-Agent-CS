@@ -26,6 +26,8 @@ export const cfg = {
   draft: (e.DRAFT || 'true').toLowerCase() !== 'false',
   caption: e.DEFAULT_CAPTION || '',
   hashtags: e.DEFAULT_HASHTAGS || '',
+  musicDir: path.join(ROOT, 'music'),
+  musicDefault: (e.MUSIC_DEFAULT || '').trim(),
   secondsPerPhoto: Number(e.SECONDS_PER_PHOTO || 3),
   sheetUrl: e.SHEET_URL || '',
   tzOffset: e.TIMEZONE_OFFSET || '+07:00',

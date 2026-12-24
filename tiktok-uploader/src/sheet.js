@@ -41,6 +41,7 @@ const COLS = {
   caption: ['caption', 'teks', 'deskripsi'],
   akun: ['akun', 'account', 'tiktok', 'channel'],
   ai: ['ai', 'kontenai', 'aigenerated'],
+  musik: ['musik', 'musica', 'music', 'lagu', 'audio'],
   foto: ['foto', 'photo', 'photos', 'gambar', 'linkfoto', 'link'],
 };
 
@@ -55,9 +56,10 @@ export function parseRows(csv) {
     const caption = idx.caption >= 0 ? (r[idx.caption] || '').trim() : '';
     const akun = idx.akun >= 0 ? (r[idx.akun] || '').trim().toLowerCase() : '';
     const ai = idx.ai >= 0 ? (/^(ya|yes|y|true|1)$/i.test((r[idx.ai] || '').trim()) ? true : /^(tidak|no|n|false|0)$/i.test((r[idx.ai] || '').trim()) ? false : null) : null;
+    const musik = idx.musik >= 0 ? (r[idx.musik] || '').trim() : '';
     const photos = (r[idx.foto] || '').split(/[\s,;]+/).filter((x) => /^https?:\/\//.test(x));
-    return { line: n + 2, jadwal, akun, ai, due: parseWhen(jadwal), caption, photos,
-      id: crypto.createHash('sha1').update([jadwal, akun, caption, photos.join('|')].join('\n')).digest('hex').slice(0, 12) };
+    return { line: n + 2, jadwal, akun, ai, musik, due: parseWhen(jadwal), caption, photos,
+      id: crypto.createHash('sha1').update([jadwal, akun, caption, photos.join('|'), ...(musik ? [musik] : [])].join('\n')).digest('hex').slice(0, 12) };
   }).filter((x) => x.jadwal || x.photos.length);
 }
 

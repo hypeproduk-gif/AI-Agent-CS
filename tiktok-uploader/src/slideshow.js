@@ -12,18 +12,21 @@ export function hasFfmpeg() {
 }
 
 /** Gabungkan foto jadi MP4 vertikal 1080x1920 (foto di-fit, tidak terpotong). */
-export function makeSlideshow(files, outName = `slideshow-${Date.now()}.mp4`) {
+export function makeSlideshow(files, outName = `slideshow-${Date.now()}.mp4`, audio = null) {
   if (!hasFfmpeg()) throw new Error('ffmpeg tidak ditemukan. Install dulu (brew install ffmpeg / apt install ffmpeg).');
   fs.mkdirSync(cfg.tmpDir, { recursive: true });
   const out = path.join(cfg.tmpDir, outName);
   const sec = String(cfg.secondsPerPhoto);
   const args = ['-y', '-loglevel', 'error'];
   files.forEach((f) => args.push('-loop', '1', '-t', sec, '-i', f));
+  const total = files.length * Number(sec);
+  if (audio) args.push('-stream_loop', '-1', '-i', audio); // lagu diulang kalau lebih pendek dari video
   const chains = files.map((_, i) =>
     `[${i}:v]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:black,setsar=1,fps=30,format=yuv420p[v${i}]`);
   const inputs = files.map((_, i) => `[v${i}]`).join('');
   args.push('-filter_complex', `${chains.join(';')};${inputs}concat=n=${files.length}:v=1:a=0[v]`,
-    '-map', '[v]', '-c:v', 'libx264', '-preset', 'veryfast', '-movflags', '+faststart', out);
+    '-map', '[v]', ...(audio ? ['-map', `${files.length}:a`, '-af', `afade=t=in:d=0.3,afade=t=out:st=${Math.max(0, total - 1)}:d=1`, '-c:a', 'aac', '-b:a', '192k', '-t', String(total)] : []),
+    '-c:v', 'libx264', '-preset', 'veryfast', '-movflags', '+faststart', out);
   const r = spawnSync('ffmpeg', args, { encoding: 'utf8' });
   if (r.status !== 0) throw new Error('ffmpeg gagal: ' + (r.stderr || '').slice(0, 500));
   return out;

@@ -147,3 +147,12 @@ bisa berubah, dan TikTok bisa meminta verifikasi/CAPTCHA. Belum diuji pada TikTo
 3. Uji: `node src/cli.js studio --once --dry-run` (mengisi form, TIDAK menekan Schedule, screenshot di `.tmp/`).
 4. Jalan: `node src/cli.js studio` (jadwal 20 menit sampai 29 hari ke depan; menit dibulatkan ke 5).
 Jalankan di laptop/komputer rumah dengan jendela browser terlihat; VPS (IP datacenter) paling rentan diminta verifikasi.
+
+### Foto + lagu (slideshow berlagu, mode Buffer)
+
+Postingan carousel foto lewat API tidak bisa membawa lagu. Solusinya: foto digabung jadi video (3 detik per foto, `SECONDS_PER_PHOTO`) dengan lagu, lalu diupload sebagai video.
+
+- Kolom opsional `musik` di sheet: `acak` (pilih acak dari folder `music/`), awalan nama file di `music/` (mis. `lofi`), atau link Drive file mp3. Kosong = carousel foto biasa tanpa suara. `tidak` = paksa tanpa lagu.
+- `MUSIC_DEFAULT=acak` di `.env` membuat semua baris foto berlagu acak tanpa mengisi kolom.
+- Folder `music/` berisi 3 lagu instrumental buatan sendiri (ElevenLabs Music): `trap-gelap`, `lofi-rnb`, `phonk-badass`. Tambahkan mp3 lain ke folder itu untuk variasi.
+- Lagu diulang bila lebih pendek dari video, dan diberi fade in/out. Butuh `ffmpeg`.
