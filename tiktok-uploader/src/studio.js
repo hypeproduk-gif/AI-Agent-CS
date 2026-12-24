@@ -21,6 +21,7 @@ async function launch(account) {
   return pw.chromium.launchPersistentContext(dir, {
     channel: process.env.STUDIO_BROWSER || 'chrome', headless: process.env.STUDIO_HEADLESS === 'true',
     viewport: { width: 1280, height: 900 }, locale: 'en-US',
+    ignoreDefaultArgs: ['--enable-automation'], args: ['--disable-blink-features=AutomationControlled'],
   });
 }
 
