@@ -5,12 +5,12 @@ const item = $input.first().json;
 const isTelegram = !!(item.message || item.callback_query);
 const jkt = (opt) => new Intl.DateTimeFormat('en-GB', Object.assign({ timeZone: 'Asia/Jakarta' }, opt)).format(new Date());
 
-// Jadwal harian 03:00: harian; Senin +7 hari; tanggal kelipatan 3 +3 hari. Dengan notifikasi.
+// Jadwal harian 03:00: harian; Senin +7 hari; tanggal kelipatan 3 +3 hari. Senyap.
 if (!isTelegram) {
   const periods = [1];
   if (new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jakarta', weekday: 'short' }).format(new Date()) === 'Mon') periods.push(7);
   if (parseInt(jkt({ day: 'numeric' }), 10) % 3 === 0) periods.push(3);
-  return [{ json: { chatId: OWNER_CHAT_ID, action: 'laporan', periods, silent: false } }];
+  return [{ json: { chatId: OWNER_CHAT_ID, action: 'laporan', periods, silent: true } }];
 }
 
 const msg = item.message || item.callback_query.message;

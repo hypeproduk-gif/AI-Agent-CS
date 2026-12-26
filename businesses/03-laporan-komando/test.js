@@ -15,7 +15,7 @@ assert.deepStrictEqual(run('router.js', tg(198044928, '/laporan7'))[0].json.peri
 assert.strictEqual(run('router.js', tg(198044928, '/laporan'))[0].json.silent, false);
 // Router: jadwal
 const sched = run('router.js', [{ timestamp: 'x' }])[0].json;
-assert.ok(sched.periods.includes(1) && sched.silent === false);
+assert.ok(sched.periods.includes(1) && sched.silent === true);
 
 // Permintaan: 2 akun x 2 periode
 const reqs = run('permintaan.js', [{ chatId: '1', silent: true, periods: [1, 7] }]).map((i) => i.json);
