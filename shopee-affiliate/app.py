@@ -3,7 +3,7 @@
 Jalankan: python app.py   (default port 8090, login pakai APP_PASSWORD di .env)
 """
 import json
-import re, os, re, shutil, threading, time, traceback
+import re, os, re, shutil, threading, time, traceback, urllib.parse
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 from pathlib import Path
@@ -275,16 +275,101 @@ def q_post(item: dict):
     if item.get("image"):
         image_url = f"{os.environ['PUBLIC_BASE_URL'].rstrip('/')}/{item['image']}"
     try:
-        pid = ap.threads_post_with_reply(_redirect_links(item["text"]), _redirect_links(item.get("reply", "")), image_url=image_url, parts=item.get("parts") or [])
-        item.update(status="posted", post_id=pid, posted_ts=time.time(), posted_at=datetime.now(WIB).strftime("%d/%m %H:%M"))
+        out = {}
+        pid = ap.threads_post_with_reply(_redirect_links(item["text"]), _redirect_links(item.get("reply", "")), image_url=image_url, parts=item.get("parts") or [], out=out)
+        item.update(status="posted", post_id=pid, last_id=out.get("last_id") or pid, posted_ts=time.time(), posted_at=datetime.now(WIB).strftime("%d/%m %H:%M"))
     except Exception as e:
         traceback.print_exc()
         item.update(status="error", error=str(e)[:300])
 
 
+def _has_placeholder(it: dict) -> bool:
+    return any("[LINK]" in (x or "") for x in [it.get("text", ""), it.get("reply", "")] + list(it.get("parts") or []))
+
+
 def _ready(it: dict) -> bool:
-    """Item yang membutuhkan gambar (image_ref) belum siap tayang sebelum gambarnya diunggah."""
-    return not it.get("image_ref") or bool(it.get("image"))
+    """Belum siap tayang bila gambarnya (image_ref) belum diunggah atau link affiliate ([LINK]) belum terisi."""
+    return (not it.get("image_ref") or bool(it.get("image"))) and not _has_placeholder(it)
+
+
+_LINK_CACHE: dict = {}
+
+
+def _resolve_links(it: dict) -> None:
+    """Ganti [LINK] pada teks/utas/komentar: pakai kolom link_affiliate bila ada, bila tidak buat otomatis lewat
+    Shopee Affiliate API (halaman pencarian Shopee untuk kata kunci produk, Sub ID 'threads')."""
+    if not _has_placeholder(it):
+        it.pop("link_error", None)
+        return
+    link = (it.get("link") or "").strip()
+    if not link:
+        kw = (it.get("keyword") or it.get("product") or "").strip()
+        if not kw:
+            it["link_error"] = "tidak ada link_affiliate maupun kata kunci"
+            return
+        if not shopee_api.enabled():
+            it["link_error"] = "Shopee API belum aktif (SHOPEE_APP_ID/SECRET kosong di .env)"
+            return
+        if kw in _LINK_CACHE:
+            link = _LINK_CACHE[kw]
+        else:
+            try:
+                link = shopee_api.short_link("https://shopee.co.id/search?keyword=" + urllib.parse.quote(kw), "threads")
+                _LINK_CACHE[kw] = link
+            except Exception as e:
+                it["link_error"] = f"gagal membuat link: {str(e)[:140]}"
+                return
+    it["text"] = (it.get("text") or "").replace("[LINK]", link)
+    it["reply"] = (it.get("reply") or "").replace("[LINK]", link)
+    if it.get("parts"):
+        it["parts"] = [x.replace("[LINK]", link) for x in it["parts"]]
+    it["link"] = link
+    it.pop("link_error", None)
+
+
+def _post_manual(it: dict) -> None:
+    """Posting utas terakhir (kolom manual) sebagai balasan di ujung utas yang sudah tayang."""
+    txt = it.get("manual", "")
+    if "[LINK]" in txt:
+        tmp = {"text": txt, "reply": "", "parts": [], "link": it.get("link", ""), "keyword": it.get("keyword"), "product": it.get("product")}
+        _resolve_links(tmp)
+        if "[LINK]" in tmp["text"]:
+            raise RuntimeError(tmp.get("link_error") or "link belum terisi")
+        txt = tmp["text"]
+    parent = it.get("last_id") or ap.find_chain_end(it["post_id"])
+    for c in ap.split_text(txt):
+        parent = ap.threads_publish({"media_type": "TEXT", "text": c, "reply_to_id": parent})
+    it["last_id"] = parent
+    it["manual_done"] = True
+    it["manual_error"] = ""
+
+
+MANUAL_BUSY = threading.Event()
+
+
+def _manual_worker(ids: list) -> None:
+    MANUAL_BUSY.set()
+    try:
+        for pid in ids:
+            with QLOCK:
+                src = next((dict(i) for i in q_load() if i.get("post_id") == pid), None)
+            if not src or src.get("manual_done"):
+                continue
+            try:
+                _post_manual(src)
+                upd = {k: src[k] for k in ("last_id", "manual_done", "manual_error", "link") if k in src}
+            except Exception as e:
+                traceback.print_exc()
+                upd = {"manual_error": str(e)[:200]}
+            with QLOCK:
+                items = q_load()
+                for i in items:
+                    if i.get("post_id") == pid:
+                        i.update(upd)
+                q_save(items)
+            time.sleep(45)  # jeda antar balasan supaya tidak terlihat seperti aktivitas massal
+    finally:
+        MANUAL_BUSY.clear()
 
 
 def q_next_pending(items: list):
@@ -398,7 +483,9 @@ def threads_page():
                            pending=sum(i["status"] == "pending" for i in items),
                            scheduled=sum(i["status"] == "pending" and bool(i.get("at")) for i in items),
                            posted=sum(i["status"] == "posted" for i in items),
-                           missing_images=sum(i["status"] == "pending" and not _ready(i) for i in items))
+                           missing_images=sum(i["status"] == "pending" and not _ready(i) for i in items),
+                           manual_pending=sum(i["status"] == "posted" and bool(i.get("manual")) and not i.get("manual_done") for i in items),
+                           manual_busy=MANUAL_BUSY.is_set())
 
 
 @app.post("/threads/add")
@@ -470,6 +557,7 @@ def threads_upload_csv():
     if has_head:
         ti, ri, ai = col(TEXT), col(REPLY), col(AT)
         ii, ji, pi = col(("gambar_utas1", "gambar", "image")), col(("judul", "title")), col(("produk_shopee", "produk"))
+        ki, li = col(("kata_kunci_shopee", "kata_kunci")), col(("link_affiliate", "link"))
         part_cols = sorted((int(m.group(1)), i) for i, c in enumerate(head) if (m := re.fullmatch(r"utas_(\d+)", c)) and int(m.group(1)) > 1)
         part_cols = [i for _, i in part_cols]
         mi = next((i for i, c in enumerate(head) if c.startswith("utas_") and "manual" in c), None)
@@ -477,6 +565,7 @@ def threads_upload_csv():
         rows = rows[1:]
     else:
         ti, ri, ai, ii, ji, pi, mi, part_cols = 0, 1, None, None, None, None, None, []
+        ki = li = None
     g = lambda r, i: r[i].strip() if i is not None and len(r) > i else ""
     new = []
     for r in rows:
@@ -501,6 +590,10 @@ def threads_upload_csv():
             it["product"] = g(r, pi)
         if g(r, mi):
             it["manual"] = g(r, mi)
+        if g(r, ki):
+            it["keyword"] = g(r, ki)
+        if g(r, li):
+            it["link"] = g(r, li)
         new.append(it)
     saved = _save_images(request.files.getlist("images"))
     batch = str(time.time())
@@ -509,8 +602,21 @@ def threads_upload_csv():
         add = [{**it, "image": "", "status": "pending", "batch": batch,
                 "added": datetime.now(WIB).strftime("%d/%m %H:%M")} for it in new]
         _match_images(add, saved)
+        for it in add:
+            _resolve_links(it)
         items.extend(add)
         q_save(items)
+    return redirect(url_for("threads_page"))
+
+
+@app.post("/threads/post-manual-all")
+@login_required
+def threads_post_manual_all():
+    """Posting utas terakhir (link) untuk semua utas yang sudah tayang tapi belum ditempel, satu per 45 detik."""
+    with QLOCK:
+        ids = [i["post_id"] for i in q_load() if i.get("status") == "posted" and i.get("manual") and not i.get("manual_done") and i.get("post_id")]
+    if ids and not MANUAL_BUSY.is_set():
+        threading.Thread(target=_manual_worker, args=(ids,), daemon=True).start()
     return redirect(url_for("threads_page"))
 
 
@@ -604,6 +710,14 @@ def threads_action(i, action):
             abort(404)
         if action == "manual-done":
             items[i]["manual_done"] = True
+        elif action == "relink":
+            _resolve_links(items[i])
+        elif action == "postmanual":
+            try:
+                _post_manual(items[i])
+            except Exception as e:
+                traceback.print_exc()
+                items[i]["manual_error"] = str(e)[:200]
         elif action == "delete":
             items.pop(i)
         elif action == "now":

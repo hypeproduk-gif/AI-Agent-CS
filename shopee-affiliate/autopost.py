@@ -221,7 +221,7 @@ def split_text(text: str, limit: int = 500) -> list:
     return chunks
 
 
-def threads_post_with_reply(text: str, reply: str, image_url: str = "", video_url: str = "", parts: list = None) -> str:
+def threads_post_with_reply(text: str, reply: str, image_url: str = "", video_url: str = "", parts: list = None, out: dict = None) -> str:
     """Posting utama, lalu balasan sendiri berisi link agar postingan utama tidak terlihat seperti iklan."""
     if video_url:
         data = {"media_type": "VIDEO", "video_url": video_url}
@@ -238,8 +238,29 @@ def threads_post_with_reply(text: str, reply: str, image_url: str = "", video_ur
         for c in split_text(part):
             last = threads_publish({"media_type": "TEXT", "text": c, "reply_to_id": last})
     if reply:
-        threads_publish({"media_type": "TEXT", "text": reply[:500], "reply_to_id": last})
+        last = threads_publish({"media_type": "TEXT", "text": reply[:500], "reply_to_id": last})
+    if out is not None:
+        out["last_id"] = last  # ujung utas, dipakai bila ada balasan susulan
     return post_id
+
+
+def find_chain_end(post_id: str, max_depth: int = 8) -> str:
+    """Ikuti balasan beruntun dari akun sendiri sampai ujung utas. Bila API tidak mengizinkan membaca balasan, pakai post_id."""
+    token = os.environ["THREADS_TOKEN"]
+    try:
+        me = requests.get(f"{THREADS}/me", params={"fields": "username", "access_token": token}, timeout=30).json().get("username")
+        cur = post_id
+        for _ in range(max_depth):
+            r = requests.get(f"{THREADS}/{cur}/replies", params={"fields": "id,username,timestamp", "access_token": token}, timeout=30)
+            if not r.ok:
+                return cur
+            mine = sorted((x for x in r.json().get("data", []) if x.get("username") == me), key=lambda x: x.get("timestamp", ""))
+            if not mine:
+                return cur
+            cur = mine[0]["id"]
+        return cur
+    except Exception:
+        return post_id
 
 
 def post_threads(slug: str, text: str, shopee: str) -> str:
